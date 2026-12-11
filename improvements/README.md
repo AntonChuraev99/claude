@@ -74,6 +74,7 @@ target_date: YYYY-MM-DD | none  # когда replay-аудит; none — у пр
 
 | дата | slug | status | target_date | replay_status |
 |---|---|---|---|---|
+| 2026-12-11 | [design-expert-mobile-web-branches](2026-12-11-design-expert-mobile-web-branches.md) | applied | 2026-12-25 | pending |
 | 2026-11-29 | [design-expert-expert-sources](2026-11-29-design-expert-expert-sources.md) | applied | 2026-12-13 | pending |
 | 2026-11-27 | [gemini-generate](2026-11-27-gemini-generate.md) | applied | 2026-12-11 | pending |
 | 2026-11-27 | [codex-second-opinion](2026-11-27-codex-second-opinion.md) | applied | 2026-12-11 | pending |
