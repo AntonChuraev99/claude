@@ -1,6 +1,6 @@
 ---
 name: claude-vertex-credits
-description: Переключает Claude Code с подписки claude.ai на Claude в Google Vertex AI, чтобы расход шёл из ежемесячных кредитов Google Cloud, которые дают подписки Google AI Pro и Ultra (Google Developer Program). Подписка остаётся режимом по умолчанию — Vertex включается только для запуска с отдельным settings-файлом, в том числе для продолжения текущей сессии. Используй, когда кончился лимит подписки Claude, и на «переключи на vertex», «потрать кредиты google на claude», «мигрируй на кредиты gemini», «claude через google cloud», «claude code vertex», «/claude-vertex-credits». Не для: Gemini API и моделей Gemini; оплаты через API-ключ Anthropic; постоянного переключения провайдера (это встроенный `/setup-vertex`).
+description: 'Запускает Claude Code через Google Vertex AI, чтобы расход шёл из кредитов Google Cloud (подписки Google AI Pro и Ultra); умеет продолжить текущую сессию. Использовать, когда кончился лимит подписки Claude, и на «переключи на vertex», «потрать кредиты google на claude», «claude через google cloud». Не для: Gemini API, оплаты по API-ключу Anthropic, постоянного переключения провайдера (/setup-vertex).'
 allowed-tools: Bash, Read
 ---
 

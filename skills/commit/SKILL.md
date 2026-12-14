@@ -25,7 +25,7 @@ No confirmation is needed to commit on a working branch (`CLAUDE.md` → «Git-�
 4a. **Deferred-work scan** (see `## Deferred-work scan` ниже) — блокирует stage, если в коммите есть `// TODO:` / `// FIXME:` / `// STOPSHIP:` без соответствующего `docs/todos/<...>.md`.
 4b. **Секреты и лишние файлы** — поле `commit.suspicious` того же скана 4a (`.env*`, ключи, `credentials`/`secret` в имени, файлы больше 1 МБ). Файл из списка входит в коммит → не stage'ить, `AskUserQuestion`: исключить / показать / закоммитить как есть. Не входит — в коммит не брать, вопрос не нужен. Гейт закоммиченное уже не проверит, поэтому этот шаг — последний заслон до push.
 5. Stage files with `git add <files>` if not already staged.
-6. Craft the commit message (see format below) and commit using HEREDOC syntax.
+6. Write the message to a file in the session scratchpad and run `git commit -F <path>`. One-line messages may use `git commit -m "<message>"`. No HEREDOC: a worktree session rejects `$(...)` and heredocs.
 
 ## Commit Format
 
@@ -37,91 +37,21 @@ No confirmation is needed to commit on a working branch (`CLAUDE.md` → «Git-�
 [optional footer]
 ```
 
-**Types:**
+- Types: `feat`, `fix`, `refactor`, `perf`, `docs`, `style`, `test`, `chore`, `build`, `ci`.
+- Description: max 50 characters, imperative mood ("add", not "added"), no period at the end. Type and scope in lowercase; scope only when it adds clarity.
+- Never add `Co-Authored-By` or attribution trailers.
+- Body — when the change touches 3+ files and the why isn't obvious from the title, the approach has trade-offs, or the step is unfinished (say what remains).
+- Breaking change — `!` after type/scope and a `BREAKING CHANGE:` footer.
+- Revert — `revert: <original title>` with `Refs: <sha>` in the body.
 
-| Type | When to use |
-|---|---|
-| `feat` | New feature or capability |
-| `fix` | Bug fix |
-| `refactor` | Code change with no new feature or fix |
-| `perf` | Performance improvement |
-| `docs` | Documentation only |
-| `style` | Formatting, whitespace |
-| `test` | Adding or updating tests |
-| `chore` | Tooling, dependencies, maintenance |
-| `build` | Build system changes |
-| `ci` | CI/CD configuration |
-
-**Rules (apply every time):**
-
-- Description max 50 characters
-- No period at the end
-- Imperative mood: "add", "fix", "update" — not "added", "fixed"
-- Type and scope in lowercase
-- Scope is optional — use it when it adds clarity (module name, feature area)
-- Never add `Co-Authored-By` or attribution trailers
-
-## HEREDOC Syntax (required)
-
-Always use HEREDOC to avoid shell escaping issues:
-
-```bash
-git commit -m "$(cat <<'EOF'
-feat(auth): add password reset flow
-EOF
-)"
 ```
-
-With body:
-```bash
-git commit -m "$(cat <<'EOF'
 feat(catalog): add infinite scroll pagination
 
 Load next page when user reaches 80% of list.
 Replaces manual "Load more" button.
-EOF
-)"
 ```
 
-## When to Add a Body
-
-Add a body when:
-- The change touches 3+ files and the why isn't obvious from the title
-- The approach is non-obvious or has trade-offs worth documenting
-- It's a breaking change or a revert
-
-## Breaking Changes
-
-Add `!` after type/scope and a `BREAKING CHANGE:` footer:
-
-```
-feat(api)!: change auth endpoint response format
-
-BREAKING CHANGE: `jwt` field renamed to `accessToken`, update all clients
-```
-
-## Reverts
-
-```
-revert: feat(catalog): add infinite scroll pagination
-
-Refs: abc1234
-```
-
-## Examples
-
-```
-feat(auth): add two-factor authentication
-fix(catalog): resolve image loading crash on Android 14
-refactor(data): extract repository base class
-perf(db): replace O(n²) lookup with hash map
-docs: update contributing guide
-chore(deps): bump retrofit to 3.0.0
-```
-
-## If Arguments Were Provided
-
-If the user passed arguments (e.g., `/commit fix login bug`), treat them as a hint for the description. Validate the staged diff still matches before committing.
+Arguments passed by the user (`/commit fix login bug`) are a hint for the description: check that the staged diff still matches.
 
 ## Deferred-work scan
 
@@ -141,17 +71,12 @@ Some changes require a manual deploy step **after** commit — `git push` alone 
 |---|---|
 | `firebase-functions/**/*.py` (or any path that resolves to Firebase Cloud Functions source) | `⚠️ This commit touches Cloud Functions. Push alone does not deploy — there is no CI for them. Run `firebase deploy --only functions:<list>` from repo root, then smoke-test with `curl -i -X OPTIONS <function-url>` (expect 204 + Access-Control-Allow-Origin).` |
 
-**Why this exists:** on 2026-05-08 a CORS fix sat in `firebase-functions/main.py` for days while prod kept serving the stale binary, because no one re-ran `firebase deploy`. wasmJs `register_user` kept failing → onboarding looped on every page refresh. The diagnostic was 200 ms (`curl -X OPTIONS`), but the gap was a missing reminder. See `docs/solutions/runtime-errors/cloud-functions-cors-deploy-skew-2026-05-08.md` (in the affected repo).
-
-**How to use:** the table is short on purpose. Add a new row only when a real deploy/CI gap is observed in a project — not preemptively. False-positive warnings train the user to ignore them.
+Add a row only when a real deploy gap is observed in a project: false warnings train the user to ignore them.
 
 ## Result Output
 
-After a successful commit, run these two commands and display the output verbatim — git's built-in colors handle the formatting:
-
 ```bash
-git log -1 --pretty=format:"%C(yellow bold)%h%Creset → %C(cyan)%D%Creset%n%n%C(white bold)%s%Creset%n%b" HEAD
-git diff --stat --color=always HEAD~1 HEAD
+git log -1 --stat --format="%h %s"
 ```
 
-This gives: yellow hash + cyan branch, bold commit message, green/red file stats. No extra prose needed — the output speaks for itself.
+Report the hash and the title in one line; the stat is for your own check of what went in.

@@ -1,19 +1,6 @@
 ---
 name: jira-task-writer
-description: >
-  Use this skill when the user wants a Jira task or ticket written, drafted, or formatted — regardless of language.
-  The core pattern: user has some content (feature idea, rough notes, technical spec) and wants it turned into a
-  structured Jira task description.
-
-  This skill is the right choice for: writing new Jira tickets, formatting rough ideas as Jira tasks, converting
-  technical descriptions into product-language Jira tasks, or any request where Jira is the explicit output destination.
-
-  Do NOT use for: other tools (Linear, GitHub Issues, Notion), PR descriptions, commit messages, standalone acceptance
-  criteria, general Jira questions, or coding tasks.
-
-  Note: many requests will arrive in Russian — phrases like "напиши задачу для jira", "оформи задачу для jira",
-  "напиши jira тикет", "перепиши в продуктовое для jira", "нужно сделать задачу для jira" all indicate this skill
-  should be used.
+description: 'Пишет или переоформляет текст задачи для Jira продуктовым языком из идеи, заметок или спеки; саму задачу не создаёт. Использовать на «напиши задачу для jira», «оформи тикет», «перепиши в продуктовое для jira», "write a Jira ticket". Не для: создания и поиска задач в Jira (@jira-expert), Linear, GitHub Issues, Notion, описаний PR, коммитов.'
 ---
 
 # Jira Task Writer
