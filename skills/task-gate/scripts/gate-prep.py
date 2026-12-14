@@ -413,7 +413,7 @@ def commit_facts(top) -> dict:
         entries.append((line[:2], path.strip('"')))
     suspicious = []
     for code, p in entries:
-        if "D" in code:  # a deletion adds nothing to the commit
+        if code in ("D ", " D", "DD"):  # a deletion adds nothing; AD/MD/RD/DU still carry content
             continue
         reason = "имя" if SUSPICIOUS_RE.search(p) else None
         if reason is None:
