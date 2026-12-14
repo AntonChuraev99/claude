@@ -14,7 +14,7 @@ Published so others can borrow patterns. Fork it and adapt to your own workflow.
 
 | Path | What it is |
 |------|------------|
-| `CLAUDE.md` | The global system prompt — the main agent's operating mode (research → plan → delegate → verify), a Prompt Contract, git/commit policy, Definition of Done. Kept under 200 lines on purpose; everything procedural lives in skills or path-scoped rules. |
+| `CLAUDE.md` | The global system prompt — the main agent's role and delegation rules, git/commit policy (finished steps are committed without asking, merging to trunk needs the user's confirmation), Definition of Done. Kept under 200 lines on purpose; everything procedural lives in skills or path-scoped rules. |
 | `rules/` | Path-scoped rules (`paths:` frontmatter) that load only when Claude touches matching files — `docs/**`, `*.kt`, etc. Zero context cost until they match. |
 | `agents/` | 15 specialist subagents (see below). Authored against the `subagent-authoring` skill. |
 | `skills/` | Authored skills: domain workflows plus the process skills migrated out of `CLAUDE.md` (see below). |

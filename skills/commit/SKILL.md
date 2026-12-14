@@ -1,12 +1,14 @@
 ---
 name: commit
-description: Create a Conventional Commits compliant git commit. Use this skill whenever the user says "commit", "create a commit", "git commit", "зафиксируй изменения", "сделай коммит", or asks to commit staged or unstaged changes. Stages relevant files and crafts a properly scoped commit message automatically.
+description: Create a Conventional Commits compliant git commit. Use it on your own, without asking, after each finished and verified step of a task on a working branch, and whenever the user says "commit", "create a commit", "git commit", "зафиксируй изменения", "сделай коммит", or asks to commit staged or unstaged changes. Stages relevant files and crafts a properly scoped commit message automatically.
 allowed-tools: Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(git add:*), Bash(git commit:*), Bash(git rev-parse:*), Bash(git stash:*), Bash(git worktree:*), Bash(python ~/.claude/skills/task-gate/scripts/gate-prep.py:*)
 ---
 
 # Git Commit — Conventional Commits
 
 Create a well-formed git commit following the [Conventional Commits](https://www.conventionalcommits.org/) specification.
+
+No confirmation is needed to commit on a working branch (`CLAUDE.md` → «Git-коммиты»): one commit per finished, verified step. The user is asked only in step 0 (protected branch) and 4a (unbacked TODO). Push and merge are not part of this skill.
 
 ## Steps
 
