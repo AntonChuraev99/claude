@@ -639,6 +639,12 @@ def prepare(args, cwd) -> dict:
         if sha:
             base_sha, base_source = sha, source
             break
+    if not base_sha and trunk and not is_protected(repo["branch"], protected) and resolve(f"origin/{trunk}", top):
+        # The agent commits finished steps during the task (CLAUDE.md, Git-коммиты): with no
+        # known base the working tree alone would hide them from the mode, L1 and the TODO scan.
+        branch_point = merge_base_of(f"origin/{trunk}", head, top)
+        if branch_point and head and branch_point != head:
+            base_sha, base_source = branch_point, f"origin/{trunk}"
     task_ref = base_sha or head or EMPTY_TREE
     files = task_files(top, task_ref)
     mode, reasons, code_count = choose_mode(files, harness, args.full or [])
