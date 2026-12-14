@@ -176,6 +176,8 @@ lib/__pycache__/
 !/skills/app-icon/**
 !/skills/claude-vertex-credits/
 !/skills/claude-vertex-credits/**
+!/skills/duet-link/
+!/skills/duet-link/**
 
 # --- 11a. Process skills (kept after the 2026-08-03 revision) ----------------
 !/skills/claude-profiles/
