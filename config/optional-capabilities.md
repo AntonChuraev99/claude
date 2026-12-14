@@ -32,7 +32,10 @@ tool-вызовов, 798 спавнов субагентов).
 | Коннекторы claude.ai: metricool, Notion, ticktick, Google Docs, Google Slides | 0 | `deniedMcpServers` в `settings.json`; в claude.ai они остались (источник: code.claude.com/docs/en/settings-reference) | убрать запись из `deniedMcpServers` |
 | Плагин `figma@claude-plugins-official` | 0, не авторизован | `enabledPlugins` → `false` | там же → `true`, затем `/mcp` → авторизация |
 | 10 скиллов без вызовов и без ссылок из агентов | 0 | `skillOverrides` → `user-invocable-only`: модель их не видит, `/имя` работает | убрать ключ из `skillOverrides` |
-| 46 скиллов, которые зовут агенты по имени, и 6 редких (`eval-builder`, `claude-approvals`, `keybindings-help`…) | — | `skillOverrides` → `name-only`: описание не тратит бюджет листинга | убрать ключ |
+| 46 скиллов, которые зовут агенты по имени, и 8 редких (`eval-builder`, `claude-approvals`, `dataviz`, `android-profiler`…) | — | `skillOverrides` → `name-only`: описание не тратит бюджет листинга | убрать ключ |
+
+Длину одного описания в листинге ограничивает `skillListingMaxDescChars: 600` (источник:
+code.claude.com/docs/en/settings-reference); без ключа действует 1 536.
 
 Про отключённый коннектор Claude Code пишет «blocked by the organization's managed policy». Это
 наш список `deniedMcpServers` (источник: code.claude.com/docs/en/settings-reference), а не администратор: пользователь снимает запрет сам.
