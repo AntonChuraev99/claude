@@ -413,8 +413,10 @@ def commit_facts(top) -> dict:
         entries.append((line[:2], path.strip('"')))
     suspicious = []
     for code, p in entries:
+        if "D" in code:  # a deletion adds nothing to the commit
+            continue
         reason = "имя" if SUSPICIOUS_RE.search(p) else None
-        if reason is None and "D" not in code:
+        if reason is None:
             try:
                 if (Path(top) / p).stat().st_size > 1_048_576:
                     reason = "размер > 1 МБ"

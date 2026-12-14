@@ -262,6 +262,15 @@ try:
     check("todo-only reports suspicious files", [s["path"] for s in r7s["commit"]["suspicious"]], [".env.local"])
     Path(repo / ".env.local").unlink()
 
+    # deleting a file with a suspicious name leaks nothing: no question for the user
+    write(repo, "fetch-secret.sh", "x\n")
+    g(repo, "add", "fetch-secret.sh")
+    g(repo, "commit", "-q", "-m", "secret script", "--", "fetch-secret.sh")
+    g(repo, "rm", "-q", "fetch-secret.sh")
+    r7d = mod.prepare(mod.build_parser().parse_args(["--todo-only"]), str(repo))
+    check("deleted file is not suspicious", r7d["commit"]["suspicious"], [])
+    g(repo, "reset", "-q", "--soft", "HEAD~1")
+
     # broken Pending anchor
     write(repo, "app/Broken.kt", "// TODO: x\n// Pending: docs/todos/missing.md\n")
     r8 = mod.prepare(mod.build_parser().parse_args(["--todo-only"]), str(repo))
