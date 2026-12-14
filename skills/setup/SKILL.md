@@ -1,6 +1,6 @@
 ---
 name: setup
-description: 'Подключает проект к харнессу ~/.claude: определяет стек, ставит недостающие CLI, строит индекс ast-index, заносит проект в реестры веток и кредов, настраивает worktree, затем запускает harness-doctor. Использовать на «/setup», «настрой проект», «подключи проект к харнессу», «поставь ast-index и остальное», после клонирования на новую машину. Не для: проверки уже настроенного проекта (harness-doctor), установки Claude Code и MCP (/doctor, /mcp), сторонних скиллов (find-skills).'
+description: 'Первая настройка проекта после клонирования: ставит CLI и ast-index, подключает к харнессу ~/.claude, заносит проект в реестры веток и кредов, настраивает worktree, затем запускает harness-doctor. Использовать на «/setup», «настрой проект», «подключи проект к харнессу», «поставь ast-index и остальное», после клонирования на новую машину. Не для: проверки уже настроенного проекта (harness-doctor), установки Claude Code и MCP (/doctor, /mcp), сторонних скиллов (find-skills).'
 allowed-tools: Bash, PowerShell, Read, Edit, Write, AskUserQuestion, Skill, EnterWorktree
 ---
 
