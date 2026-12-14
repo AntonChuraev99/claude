@@ -208,6 +208,13 @@ try:
     check("fingerprint stable across commit", mod.diff_fingerprint(str(repo), mb), fp_no_env)
     check("fingerprint differs when diff changed", fp_no_env != fp_before, True)
 
+    # commits made during the task, no gate yet: the scope starts at the trunk, not at HEAD
+    rc = mod.prepare(args_for(scratch), str(repo))
+    check("base falls back to the trunk merge-base", (rc["base"]["source"], rc["base"]["sha"]), ("origin/main", mb))
+    check("committed task files stay in scope",
+          [f for f in rc["task"]["files"] if f.startswith("app/")], ["app/New.kt", "app/Old.kt"])
+    check("committed TODO still scanned", rc["todo"]["status"], "unbacked")
+
     # --full reason forces full
     r2 = mod.prepare(args_for(scratch, "--full", "новый модуль"), str(repo))
     check("--full forces full", (r2["mode"]["value"], r2["mode"]["reasons"][-1]), ("full", "главный: новый модуль"))
@@ -248,6 +255,12 @@ try:
     check("todo-only staged", [(i["file"], i["state"]) for i in r6["todo"]["items"]], [("app/Staged.kt", "unbacked")])
     r7 = mod.prepare(mod.build_parser().parse_args(["--todo-only"]), str(repo))
     check("todo-only default sees staged + untracked", r7["todo"]["count"], 1)
+
+    # /commit runs during the task, before the gate: it needs the suspicious-file check too
+    write(repo, ".env.local", "KEY=1\n")
+    r7s = mod.prepare(mod.build_parser().parse_args(["--todo-only"]), str(repo))
+    check("todo-only reports suspicious files", [s["path"] for s in r7s["commit"]["suspicious"]], [".env.local"])
+    Path(repo / ".env.local").unlink()
 
     # broken Pending anchor
     write(repo, "app/Broken.kt", "// TODO: x\n// Pending: docs/todos/missing.md\n")

@@ -299,6 +299,28 @@ class StopGate(unittest.TestCase):
         finally:
             rr.yaml = saved
 
+    def test_base_covers_commits_working_tree_and_untracked(self):
+        # /task-gate passes --base once the task has commits; edits made after the last
+        # commit must be reviewed too, and trunk commits made meanwhile must not be.
+        (self.repo / "A.kt").write_text("a\n", encoding="utf-8")
+        self.git("add", "-A")
+        self.git("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "a")
+        self.git("checkout", "-q", "-b", "feat")
+        (self.repo / "B.kt").write_text("b\n", encoding="utf-8")
+        self.git("add", "-A")
+        self.git("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "b")
+        self.git("checkout", "-q", "main")
+        (self.repo / "Trunk.kt").write_text("t\n", encoding="utf-8")
+        self.git("add", "-A")
+        self.git("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "t")
+        self.git("checkout", "-q", "feat")
+        (self.repo / "A.kt").write_text("a\nnew\n", encoding="utf-8")
+        (self.repo / "C.kt").write_text("c\n", encoding="utf-8")
+        os.chdir(self.repo)
+        self.assertEqual(rr.changed_files(False, "main"), ["A.kt", "B.kt", "C.kt"])
+        added = rr.added_lines(False, "main")
+        self.assertEqual((added["A.kt"], added["B.kt"]), ({2}, {1}))
+
     def test_cli_entry_point(self):
         (self.repo / "A.kt").write_text("fun f() { ok() }\n", encoding="utf-8")
         p = self.sp.run([sys.executable, str(RR_DIR / "run.py"), "--stop-gate"],

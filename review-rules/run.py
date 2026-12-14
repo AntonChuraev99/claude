@@ -19,7 +19,7 @@ L3 process gate / the bug-pattern-reviewer agent, and are skipped here.
 Usage:
     python run.py                 # review working-tree changes vs HEAD (+ untracked)
     python run.py --staged        # review staged changes (for pre-commit)
-    python run.py --base <ref>    # review everything since <ref> (e.g. origin/main)
+    python run.py --base <ref>    # everything since the branch point with <ref>, incl. uncommitted
     python run.py --json          # machine-readable output (for the L2 agent)
     python run.py --warn-only     # never exit non-zero (advisory, for /task-gate)
     python run.py --area <name>   # restrict to one area file
@@ -105,14 +105,19 @@ def git(args: list[str]) -> str:
     ).stdout
 
 
+def base_point(base: str | None) -> str:
+    """HEAD without a base, else the branch point with it. Diffing it against the working tree covers the commits of
+    the task AND the edits made after the last one; `<base>...` saw commits only."""
+    if not base:
+        return "HEAD"
+    return git(["merge-base", base, "HEAD"]).strip() or base
+
+
 def changed_files(staged: bool, base: str | None) -> list[str]:
-    if base:
-        out = git(["diff", f"{base}...", "--name-only", "--diff-filter=ACM"])
-        return [f for f in out.splitlines() if f.strip()]
-    if staged:
+    if staged and not base:
         out = git(["diff", "--cached", "--name-only", "--diff-filter=ACM"])
         return [f for f in out.splitlines() if f.strip()]
-    tracked = git(["diff", "HEAD", "--name-only", "--diff-filter=ACM"])
+    tracked = git(["diff", base_point(base), "--name-only", "--diff-filter=ACM"])
     untracked = git(["ls-files", "--others", "--exclude-standard"])
     files = [f for f in tracked.splitlines() if f.strip()]
     files += [f for f in untracked.splitlines() if f.strip()]
@@ -137,12 +142,8 @@ def added_lines(staged: bool, base: str | None) -> dict[str, set[int]]:
     pre-existing legacy code in a file you merely touched (no commit lockout, and
     the Stop-hook's block stays loop-safe).
     """
-    if base:
-        args = ["diff", "-U0", f"{base}...", "--diff-filter=ACM"]
-    elif staged:
-        args = ["diff", "-U0", "--cached", "--diff-filter=ACM"]
-    else:
-        args = ["diff", "-U0", "HEAD", "--diff-filter=ACM"]
+    ref = "--cached" if staged and not base else base_point(base)
+    args = ["diff", "-U0", ref, "--diff-filter=ACM"]
     out = git(args)
     result: dict[str, set[int]] = {}
     cur: str | None = None
@@ -165,12 +166,10 @@ def added_lines(staged: bool, base: str | None) -> dict[str, set[int]]:
 
 def diff_hash(staged: bool, base: str | None) -> str:
     """8-char sha1 of the relevant diff — correlates L1/L2/L3 events for one state."""
-    if base:
-        d = git(["diff", f"{base}..."])
-    elif staged:
+    if staged and not base:
         d = git(["diff", "--cached"])
     else:
-        d = git(["diff", "HEAD"]) + git(["ls-files", "--others", "--exclude-standard"])
+        d = git(["diff", base_point(base)]) + git(["ls-files", "--others", "--exclude-standard"])
     return hashlib.sha1(d.encode("utf-8", "replace")).hexdigest()[:8]
 
 

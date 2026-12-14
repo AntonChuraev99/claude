@@ -7,7 +7,7 @@ description: Гейт готовности задачи. Триггеры — «
 
 Проверяет, что задачу можно закрыть, и доводит её до влитого MR. Правила — Definition of Done в `~/.claude/CLAUDE.md`. Единица — **задача**: несколько прогонов за сессию — норма, каждый скоупится диффом с прошлого gate. Вопрос-ответ, read-only, середина отладки — без gate.
 
-**Инварианты, режимом не снимаются:** одно ревью диффа на задачу (2.3b) · вёрстка проверяется картинкой (2.2b) · отложенное — в `docs/todos/` (2.8) · `static` HIGH — блокер (2.9) · артефакт для подтверждения (5.1b) · коммит только `/commit`, сам — когда он единственный блокер (5.1.1) · merge — после подтверждения пользователя, кроме docs-only (Step 6).
+**Инварианты, режимом не снимаются:** одно ревью диффа на задачу (2.3b) · вёрстка проверяется картинкой (2.2b) · отложенное — в `docs/todos/` (2.8) · `static` HIGH — блокер (2.9) · артефакт для подтверждения (5.1b) · коммит только `/commit`, без вопроса (5.1.1) · merge — после подтверждения пользователя, кроме docs-only (Step 6).
 
 **Порядок:** Step 1 → 2.0 (ревью фоном) → 2.1–2.10 → Step 3 → Step 5 (отчёт) → ждать подтверждения → Step 6. Статус `✅`/`⚠️`/`❌` после каждой проверки. Скрипты — `~/.claude/skills/task-gate/scripts/`: ручные строки с `$(...)` и переменными worktree отклоняет.
 
@@ -19,7 +19,7 @@ description: Гейт готовности задачи. Триггеры — «
 python ~/.claude/skills/task-gate/scripts/gate-prep.py --scratchpad <session-scratchpad>
 ```
 
-`--start-sha <sha>` — START_SHA сессии, если известен; `--full "<причина>"` — триггер 1.1, которого скрипт не видит. JSON: `base` (BASE_SHA: `lastGateSha` → START_SHA → рабочее дерево; скоуп 2.2, 2.4, 2.8, L1), `task`, `mode`, `review` и `l1` (2.0), `todo` (2.8), `docs` (2.7b), `commit` (5.1), `merge` (5.1a, Step 6). State — `<scratchpad>/task-gate-state.json`: `lastGateSha`, `reviewedSha`, `onceChecks`, `artifactServer`; пишет `gate-log.py`.
+`--start-sha <sha>` — START_SHA сессии, если известен; `--full "<причина>"` — триггер 1.1, которого скрипт не видит. JSON: `base` (BASE_SHA: `lastGateSha` → START_SHA → точка ветвления от транка, если в ветке уже есть коммиты → рабочее дерево; скоуп 2.2, 2.4, 2.8, L1), `task`, `mode`, `review` и `l1` (2.0), `todo` (2.8), `docs` (2.7b), `commit` (5.1), `merge` (5.1a, Step 6). State — `<scratchpad>/task-gate-state.json`: `lastGateSha`, `reviewedSha`, `onceChecks`, `artifactServer`; пишет `gate-log.py`.
 
 Печатать `📋 Task snapshot:` — `Base`, `Files changed`, `Agents used`, `Active doc`, `Mode` + причины; повторный прогон — `Gate run: #N`.
 
@@ -55,10 +55,6 @@ python ~/.claude/skills/task-gate/scripts/gate-prep.py --scratchpad <session-scr
 
 Таблица: строка на экран или компонент, который задача изменила **или впервые сделала достижимым**, — путь к открытому кадру либо `не снят` + причина; соседний кадр чужую строку не закрывает. До таблицы — [`references/screenshot-gate.md`](references/screenshot-gate.md). `✅` · `⚠️ no screenshot infra: <модуль>` (`AskUserQuestion`) · `❌` строка без кадра и причины.
 
-### 2.3 Self-check vs FAILURE
-
-Результат не нарушает FAILURE Prompt Contract. Контракта не было → `⚠️ no Prompt Contract`.
-
 ### 2.3b Diff review (Standards + Spec)
 
 **Единственное** ревью диффа на задачу, в любом режиме, если дифф непуст против базы (`reviewedSha` → `origin/<транк>` → `BASE_SHA`). Оси: Standards (правила проекта, smell baseline только на коде), Spec (сделано ли то, о чём просили). `/code-review` уже был → `✅ verified by /code-review`. Приём — раздельно по осям; **триаж `failure_scenario` по коду до починки**; подтверждённое чинит один агент пачкой. Механика — [`diff-review-flow.md`](references/diff-review-flow.md), промпты и порог — [`diff-review-axes.md`](references/diff-review-axes.md).
@@ -67,7 +63,7 @@ python ~/.claude/skills/task-gate/scripts/gate-prep.py --scratchpad <session-scr
 
 ### 2.4 Документ задачи — `/doc-task` COMPLETE + проверка фактов
 
-Признаки (`CLAUDE.md` → «Документирование», по факту): начальный план оказался неверен или был стоп по 3 fail-loop'ам · тронуто 5+ файлов кода (без docs/**, *.md и тестов), появился новый модуль или выполнена миграция · recurring bug или фикс на всё приложение · инфраструктурный фикс с нетривиальной причиной · просьба пользователя. Нет → `✅ skipped (rule)`. Есть → COMPLETE по `doc-task`, затем до Step 5:
+Признаки (судятся по факту диффа и хода работы): начальный план оказался неверен или был стоп по 3 fail-loop'ам · тронуто 5+ файлов кода (без docs/**, *.md и тестов), появился новый модуль или выполнена миграция · recurring bug или фикс на всё приложение · инфраструктурный фикс с нетривиальной причиной · просьба пользователя. Нет → `✅ skipped (rule)`. Есть → COMPLETE по `doc-task`, затем до Step 5:
 
 ```
 node ~/.claude/hooks/docs-facts-guard.js <файлы DOCS_WRITTEN и ARCHIVED> --base <base.sha>
@@ -118,7 +114,7 @@ node ~/.claude/hooks/docs-facts-guard.js <файлы DOCS_WRITTEN и ARCHIVED> -
 
 ### 5.1 Commit
 
-`commit.dirty` > 0 → 5.1.1 или предложить `/commit`; чисто → `✅`. `git commit` через Bash — никогда.
+Законченные шаги главный коммитит сам ещё по ходу задачи (`CLAUDE.md` → «Git-коммиты»); здесь — остаток. `commit.dirty` > 0 → 5.1.1; чисто → `✅`. `git commit` через Bash — никогда.
 
 ### 5.1a Готовность к merge (факты)
 
@@ -134,7 +130,7 @@ node ~/.claude/hooks/docs-facts-guard.js <файлы DOCS_WRITTEN и ARCHIVED> -
 
 ### 5.1.1 Auto-commit
 
-`Skill(skill="commit")` без вопроса, если все 6: нет `❌` · `git status` непуст · коммит не запрещён · `commit.suspicious` пуст · 2.8 без unbacked TODO · ветка не защищённая (иначе `⚠️ protected branch` + `AskUserQuestion`). Промежуточный дифф (Partially Done, диагностические логи, смесь задач) → сначала вопрос. Чисто → `✅ commit auto-created` + SHA, иначе `❌ auto-commit failed` + stderr. Гарды — [`references/auto-commit-rules.md`](references/auto-commit-rules.md).
+`Skill(skill="commit")` без вопроса, если все 6: нет `❌` · `git status` непуст · коммит не запрещён · `commit.suspicious` пуст · 2.8 без unbacked TODO · ветка не защищённая (иначе `⚠️ protected branch` + `AskUserQuestion`). Диагностические логи — убрать до коммита; смесь задач — отдельными коммитами. Чисто → `✅ commit auto-created` + SHA, иначе `❌ auto-commit failed` + stderr. Гарды — [`references/auto-commit-rules.md`](references/auto-commit-rules.md).
 
 ### 5.2 Final Report
 
@@ -168,7 +164,7 @@ READY / READY WITH WARNINGS → блоки `📦 Ready to merge` и `🎁 Artifa
 
 0. **Обновить базу — до push, всегда.** `git fetch origin <trunk>`; `git merge-base --is-ancestor origin/<trunk> HEAD` не прошёл → `git merge origin/<trunk>` (rebase — на неопубликованной) и **перепрогнать 2.1**. Красная → `❌ base merge broke validation`, push не делать. Конфликт — в ветке, не в UI; merge-коммит базы — исключение из «только `/commit`». MR транк→транк — без обратного вливания.
 1. **Push** — `git push -u origin <branch>` (апстрим есть → `git push`).
-2. **MR/PR** — открыт → переиспользовать; нет → `glab mr create --fill --remove-source-branch --target-branch <trunk>` / `gh pr create --fill --base <trunk>`; документ задачи — ссылкой в тело.
+2. **MR/PR** — открыт → переиспользовать; нет → `glab mr create --fill --remove-source-branch --target-branch <trunk>` / `gh pr create --fill --base <trunk>`; документ задачи — ссылкой в тело. Задача по Jira-ключу → ключ в заголовке MR: squash-merge кладёт его в транк, по нему находится сборка.
 3. **Merge — squash по зелёному pipeline.** `glab mr merge <iid> --squash --auto-merge --remove-source-branch --yes` / `gh pr merge <num> --squash --delete-branch`; `--auto` — только при обязательных проверках и включённом auto-merge (`mr-merge.md` § «Merge»); pipeline нет → без `--auto-merge`/`--auto`.
 4. **Дождаться** терминального состояния (`gh pr view <num> --json state` / `glab mr view <iid>`) фоновым `until`-циклом; очередь — не «влито». Красный CI, конфликт → `❌ merge failed: <причина>`, CI не обходить.
 5. **Уборка — всегда, даже когда гарды остановили merge.** (а) До `ExitWorktree` — `TaskStop` фоновых задач и `Monitor` этой задачи, закрыть Playwright, дождаться субагентов. (б) Remote-ветка снята флагом, иначе `git push origin --delete <branch>`. (в) `MERGED`/`merged` **и** `git status --porcelain` пуст → сразу `ExitWorktree({action: "remove", discard_changes: true})`; status непуст → флаг не ставить, показать. (г) Каталог остался — хук `worktree-exit-watch` назовёт держателей: свой процесс остановить, чужой не трогать, `rmdir` не нужен; жива ветка → `git branch -D <branch>` из главного checkout. Затем главный checkout на транк, `git pull`. Детали — `mr-merge.md` § «Уборка».
