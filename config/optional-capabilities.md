@@ -31,8 +31,13 @@ tool-вызовов, 798 спавнов субагентов).
 | Предложение Wrangler обновить эти копии | — | `skipUpdatePrompts: true` в `<конфиг wrangler>/agents-skills-install.jsonc`: ответ по умолчанию — «да», так копии вернулись 2026-10-28 (источник: cloudflare/workers-sdk, `agents-skills-install.ts`) | та же команда |
 | Коннекторы claude.ai: metricool, Notion, ticktick, Google Docs, Google Slides | 0 | `deniedMcpServers` в `settings.json`; в claude.ai они остались (источник: code.claude.com/docs/en/settings-reference) | убрать запись из `deniedMcpServers` |
 | Плагин `figma@claude-plugins-official` | 0, не авторизован | `enabledPlugins` → `false` | там же → `true`, затем `/mcp` → авторизация |
-| 10 скиллов без вызовов и без ссылок из агентов | 0 | `skillOverrides` → `user-invocable-only`: модель их не видит, `/имя` работает | убрать ключ из `skillOverrides` |
-| 46 скиллов, которые зовут агенты по имени, и 8 редких (`eval-builder`, `claude-approvals`, `dataviz`, `android-profiler`…) | — | `skillOverrides` → `name-only`: описание не тратит бюджет листинга | убрать ключ |
+| Плагин `android-cli@android-cli-plugin` (1 скилл) | 0 | `enabledPlugins` → `false`; сама программа `android` не тронута | `enabledPlugins` → `"android-cli@android-cli-plugin": true`, рестарт сессии |
+| 8 скиллов без вызовов в обоих профилях и без ссылок из агентов: `cloudflare-deploy-slack-notify`, `gitlab-release-slack-ci`, `ink-app-builder`, `ink-custom-brush-builder`, `mlkit-agent-api`, `notion-source-footnote`, `play-policy-insights`, `testing-setup` | 0 | `skillOverrides` → `off`: нет ни у модели, ни в меню `/` | `skillOverrides` → `user-invocable-only` (только `/имя`) или убрать ключ |
+| `amplitude-slack-payload`, `device-mirror`, `playwright-cli` | 5, 0 и 1 за всё время | `skillOverrides` → `user-invocable-only`: модель их не видит, `/имя` работает | убрать ключ из `skillOverrides` |
+| 46 скиллов, которые зовут агенты по имени, `app-marketing-context` и 8 редких (`eval-builder`, `claude-approvals`, `dataviz`, `android-profiler`…) | — | `skillOverrides` → `name-only`: описание не тратит бюджет листинга | убрать ключ |
+
+`settings.json` общий для профилей `claude` и `claude-work`: перед выключением плагина или скилла
+сверять счётчики использования и список MCP в обоих профилях (источник: `skillUsage`, `pluginUsage`, `mcpServers` в `~/.claude.json` и `~/.claude-work/.claude.json`).
 
 Длину одного описания в листинге ограничивает `skillListingMaxDescChars: 600` (источник:
 code.claude.com/docs/en/settings-reference); без ключа действует 1 536.
@@ -132,7 +137,7 @@ are not affected by skillOverrides».
 
 | сервис | standalone | плагин | статус |
 |---|--:|--:|---|
-| Amplitude (профиль `claude`) | `Amplitude` — 29, только главный | `plugin_amplitude_amplitude` — 96, 2/3 из `@product-expert` | не тронуто: наборы тулов различаются |
+| Amplitude (профиль `claude`) | `Amplitude` — 29, только главный | `plugin_amplitude_amplitude` — 96, 2/3 из `@product-expert` | плагин оставлен (сверено 2026-12-14): `settings.json` общий, в `claude-work` standalone нет, скиллы `amplitude:*` зовёт `@product-expert` |
 | RevenueCat (профиль `claude`) | `revenuecat` — 0 | 82 | standalone оставлен по решению пользователя |
 | RevenueCat (профиль `claude-work`) | коннектор claude.ai `RevenueCat` — авторизован | 0, не авторизован | плагин выключен 2026-10-08 |
 | Atlassian | `atlassian` — 148 | коннектор claude.ai — 16 | коннектор запрещён в Claude Code 2026-10-08 |
