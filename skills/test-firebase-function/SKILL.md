@@ -1,6 +1,6 @@
 ---
 name: test-firebase-function
-description: Smoke-test a deployed Google Cloud Function (Firebase Functions) end-to-end via curl, register-throwaway-user pattern, and Cloud Run log inspection. Reproduces production errors locally in 30 seconds without bothering the user. Use this skill whenever a Cloud Function is suspected of failing (5xx in client logcat, "didn't work" reports, after any `gcloud functions deploy`, after `firebase deploy --only functions`). Triggers on phrases like "тест функцию firebase", "test cloud function", "проверь функцию", "endpoint не отвечает", "функция возвращает 500", "почему не работает chat_completion / classify_chat_intent / analyze_and_fill_checklist". Do NOT use for: client-side bugs (those need logcat / Android Studio), local Python dev (use Functions Framework emulator), Cloud Run services that are not Firebase Functions.
+description: 'Smoke-тест задеплоенной Cloud Function (Firebase Functions) через curl с временным пользователем и логами Cloud Run. Использовать, когда функция отвечает 5xx или «не работает», и после `firebase deploy --only functions` или `gcloud functions deploy`: «проверь функцию», «endpoint не отвечает», «функция возвращает 500», "test cloud function". Не для: клиентских багов, локального эмулятора, Cloud Run-сервисов вне Firebase Functions.'
 allowed-tools: Bash, Read, Grep, Glob, Write, Edit
 ---
 

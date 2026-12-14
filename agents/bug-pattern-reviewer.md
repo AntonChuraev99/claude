@@ -1,6 +1,6 @@
 ---
 name: bug-pattern-reviewer
-description: 'Use to review the current diff against the recurring-bug rule registry (~/.claude/review-rules) — the L2 layer of the bug-pattern review system. Runs the deterministic L1 static gate (run.py), then adds a judgment pass over the runtime-mode red-flags for the touched areas (state/timing races, edge-to-edge/insets, animation, video, resize) which grep can flag but only a real run confirms, and reports which process-gate (режим C) questions this diff arms (silent feature removal, deploy-verify, repro-on-unreproduced, subagent scope). Returns a compact findings report with severity + confidence; does NOT fix, edit, or commit. Spawned from /task-gate (Definition of Done) or on demand. DO NOT use for: generic correctness/security review (that is /code-review and the /task-gate 2.3b diff reviewer — this is the pattern-aware lens charged with the user''s own incident history), writing fixes, or running builds.'
+description: 'Проверяет текущий дифф по реестру повторяющихся багов ~/.claude/review-rules (слой L2): берёт статический L1 и судит runtime red flags — гонки состояния, insets, анимация, видео, resize; называет process-вопросы, которые поднимает дифф. Возвращает находки с severity и confidence, код не правит и не коммитит. Вызывается из /task-gate при находке L1 или по просьбе пользователя. DO NOT use for: общее ревью корректности и security (→ /code-review, /task-gate 2.3b); фиксы; сборки.'
 tools: Read, Grep, Glob, Bash
 model: opus
 effort: high

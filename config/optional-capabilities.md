@@ -21,6 +21,22 @@ code.claude.com/docs/en/mcp 2026-10-12).
 (не упоминания). Окна: 2026-08-01…08-19 (2097 файлов) и 2026-08-19…09-03 (951 файл, 59k
 tool-вызовов, 798 спавнов субагентов).
 
+## Выключено 2026-12-14 — листинг скиллов и неиспользуемые коннекторы
+
+Замер: вызовы `Skill`, чтение файлов скиллов и вызовы MCP в 1372 транскриптах с 2026-11-04.
+
+| Возможность | Вызовов | Как выключено | Вернуть |
+|---|--:|---|---|
+| 19 копий скиллов Cloudflare в `~/.claude/skills` (`wrangler`, `durable-objects`, `turnstile-spin`…) | 0 | каталоги удалены: те же скиллы даёт плагин `cloudflare` с префиксом `cloudflare:` | `npx wrangler --install-skills` |
+| Предложение Wrangler обновить эти копии | — | `skipUpdatePrompts: true` в `<конфиг wrangler>/agents-skills-install.jsonc`: ответ по умолчанию — «да», так копии вернулись 2026-10-28 (источник: cloudflare/workers-sdk, `agents-skills-install.ts`) | та же команда |
+| Коннекторы claude.ai: metricool, Notion, ticktick, Google Docs, Google Slides | 0 | `deniedMcpServers` в `settings.json`; в claude.ai они остались (источник: code.claude.com/docs/en/settings-reference) | убрать запись из `deniedMcpServers` |
+| Плагин `figma@claude-plugins-official` | 0, не авторизован | `enabledPlugins` → `false` | там же → `true`, затем `/mcp` → авторизация |
+| 10 скиллов без вызовов и без ссылок из агентов | 0 | `skillOverrides` → `user-invocable-only`: модель их не видит, `/имя` работает | убрать ключ из `skillOverrides` |
+| 46 скиллов, которые зовут агенты по имени, и 6 редких (`eval-builder`, `claude-approvals`, `keybindings-help`…) | — | `skillOverrides` → `name-only`: описание не тратит бюджет листинга | убрать ключ |
+
+Про отключённый коннектор Claude Code пишет «blocked by the organization's managed policy». Это
+наш список `deniedMcpServers` (источник: code.claude.com/docs/en/settings-reference), а не администратор: пользователь снимает запрет сам.
+
 ## Выключено 2026-10-08 — дубли интеграций
 
 Один сервис подключён двумя путями: оба висят в `/mcp` и в листинге тулов, а один из них

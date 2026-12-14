@@ -1,6 +1,6 @@
 ---
 name: app-icon
-description: Делает варианты иконки мобильного приложения растром через Codex (`codex-imagegen`, подписка ChatGPT) — собирает ограничения бренда и прошлые идеи проекта, пишет промпты по правилам Google Play / adaptive icon, генерирует 4-6 разных концептов параллельно, сам проверяет каждый PNG, строит полку 48 px среди конкурентов и экран телефона в натуральную величину, отдаёт выбор через `design-picker`. Используй, когда пользователь говорит «сделай иконку приложения», «сгенерь варианты иконки», «новая иконка для стора», «редизайн иконки», «иконка для Google Play / App Store», «покажи иконку на телефоне», "app icon", "launcher icon variants", "/app-icon". НЕ использовать для: иконок внутри UI (ImageVector, SVG-пиктограммы — профильный эксперт), сборки adaptive icon в коде (`res/mipmap*`, `ic_launcher*.xml` — `@android-platform-expert`), скриншотов и feature graphic стора (`@design-expert`), ASO-решения, какую иконку тестировать в сторе (`@marketing-expert`), публикации иконки в Play Console (`@google-play-console-expert`).
+description: 'Делает 4-6 вариантов иконки мобильного приложения растром через Codex (подписка ChatGPT), проверяет каждый PNG и отдаёт выбор через design-picker. Использовать на «сделай иконку приложения», «варианты иконки», «новая иконка для стора», «редизайн иконки», "app icon". Не для: иконок внутри UI (SVG, ImageVector), сборки adaptive icon в коде (@android-platform-expert), скриншотов и feature graphic стора (@design-expert).'
 allowed-tools: Bash, Read, Write, Glob, Grep, Agent, Skill, Artifact
 ---
 

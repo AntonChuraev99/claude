@@ -152,8 +152,6 @@ lib/__pycache__/
 !/skills/jira-task-writer/**
 !/skills/test-firebase-function/
 !/skills/test-firebase-function/**
-!/skills/turnstile-spin/
-!/skills/turnstile-spin/**
 !/skills/android-core-module-builder/
 !/skills/android-core-module-builder/**
 !/skills/android-feature-module-builder/

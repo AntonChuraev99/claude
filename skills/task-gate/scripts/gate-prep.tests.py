@@ -262,6 +262,24 @@ try:
     check("todo-only reports suspicious files", [s["path"] for s in r7s["commit"]["suspicious"]], [".env.local"])
     Path(repo / ".env.local").unlink()
 
+    # deleting a file with a suspicious name leaks nothing: no question for the user
+    write(repo, "fetch-secret.sh", "x\n")
+    g(repo, "add", "fetch-secret.sh")
+    g(repo, "commit", "-q", "-m", "secret script", "--", "fetch-secret.sh")
+    # MD / AD: gone from disk, but the index still carries the content into the commit
+    write(repo, "fetch-secret.sh", "y\n")
+    write(repo, ".env.local", "KEY=1\n")
+    g(repo, "add", "fetch-secret.sh", ".env.local")
+    Path(repo / "fetch-secret.sh").unlink()
+    Path(repo / ".env.local").unlink()
+    r7i = mod.prepare(mod.build_parser().parse_args(["--todo-only"]), str(repo))
+    check("staged content of a deleted file is suspicious",
+          sorted(s["path"] for s in r7i["commit"]["suspicious"]), [".env.local", "fetch-secret.sh"])
+    g(repo, "rm", "-q", "-f", "--cached", "fetch-secret.sh", ".env.local")
+    r7d = mod.prepare(mod.build_parser().parse_args(["--todo-only"]), str(repo))
+    check("deleted file is not suspicious", r7d["commit"]["suspicious"], [])
+    g(repo, "reset", "-q", "--soft", "HEAD~1")
+
     # broken Pending anchor
     write(repo, "app/Broken.kt", "// TODO: x\n// Pending: docs/todos/missing.md\n")
     r8 = mod.prepare(mod.build_parser().parse_args(["--todo-only"]), str(repo))
