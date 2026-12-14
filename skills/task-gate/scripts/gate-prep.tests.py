@@ -256,6 +256,12 @@ try:
     r7 = mod.prepare(mod.build_parser().parse_args(["--todo-only"]), str(repo))
     check("todo-only default sees staged + untracked", r7["todo"]["count"], 1)
 
+    # /commit runs during the task, before the gate: it needs the suspicious-file check too
+    write(repo, ".env.local", "KEY=1\n")
+    r7s = mod.prepare(mod.build_parser().parse_args(["--todo-only"]), str(repo))
+    check("todo-only reports suspicious files", [s["path"] for s in r7s["commit"]["suspicious"]], [".env.local"])
+    Path(repo / ".env.local").unlink()
+
     # broken Pending anchor
     write(repo, "app/Broken.kt", "// TODO: x\n// Pending: docs/todos/missing.md\n")
     r8 = mod.prepare(mod.build_parser().parse_args(["--todo-only"]), str(repo))

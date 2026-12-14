@@ -615,7 +615,8 @@ def prepare(args, cwd) -> dict:
 
     if args.todo_only:
         return {"git": True, "todo": todo_scan(top, head or EMPTY_TREE, staged=args.staged,
-                                               harness=harness)}
+                                               harness=harness),
+                "commit": commit_facts(top)}
     if args.docs_only:
         return {"git": True, "docs": {"gitignored": docs_gitignored(top),
                                       "paths": docs_check(top, args.docs_only)}}

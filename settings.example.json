@@ -1,7 +1,9 @@
 {
   "env": {
     "CONTEXT7_API_KEY": "YOUR_CONTEXT7_API_KEY_HERE",
-    "CLAUDE_CODE_ENABLE_TODO_TOOLS": "1"
+    "CLAUDE_CODE_ENABLE_TODO_TOOLS": "1",
+    "CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS": "4",
+    "CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH": "1"
   },
   "outputStyle": "ste-ru",
   "includeGitInstructions": false,

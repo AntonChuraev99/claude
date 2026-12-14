@@ -33,7 +33,8 @@ target_date: 2026-12-28
 
   | Удалено | Носитель |
   |---|---|
-  | События статуса Jira | `agents/jira-expert.md`, `/task-gate` Step 6 п. 6 |
+  | События статуса Jira | `agents/jira-expert.md`, `/task-gate` Step 6 (ключ в заголовке MR — п. 2, `EVENT: merged` — п. 6) |
+  | Потолок одновременных субагентов и вложенности | `env` в `settings.example.json` |
   | Критерии `lite`/`full`, признаки документирования | `/task-gate` 1.1, 2.4 |
   | L1/L2 bug-pattern gate | `/task-gate` 2.9 |
   | Порядок цепочки Compose-фичи | `rules/compose-feature-chain.md` |
@@ -46,6 +47,7 @@ target_date: 2026-12-28
 - § «Git-коммиты»: законченный и проверенный шаг главный коммитит сам в рабочей ветке. Подтверждение — на push и merge, защищённую ветку, `push --force`, `reset --hard`, переписывание опубликованной истории. Субагенты не коммитят.
 - `skills/commit`, `skills/task-gate` (SKILL и references), `skills/doc-task`, оба скаута, `rules/user-feedback.md`, `README.md` — приведены к тому же. `/task-gate` 2.3 (сверка с FAILURE) удалён: Spec-ось 2.3b сверяет дифф с запросом пользователя.
 - `skills/task-gate/scripts/gate-prep.py`: без `lastGateSha` и START_SHA база — точка ветвления от транка, если в ветке уже есть коммиты. Раньше базой было рабочее дерево: после коммита по ходу задачи режим, L1 и скан TODO увидели бы пустой дифф.
+- `skills/commit` шаг 4b и `gate-prep.py --todo-only`: проверка на `.env`, ключи и крупные файлы переехала к коммиту. Раньше она стояла только на гейте, а он закоммиченные файлы не видит.
 - `review-rules/run.py --base`: дифф от точки ветвления до рабочего дерева вместо `<base>...`, который не видел незакоммиченного. Красный репро — в `run.tests.py` и `gate-prep.tests.py`.
 - `model-overlays/opus-5-5.md`: 4 103 → ~1 400 символов. Советы по промптам для модели перенесены в `skills/subagent-authoring`, устаревший абзац про effort удалён.
 - `settings.example.json`: `includeGitInstructions: false`. Цена — в контексте нет и стартового снимка git status.

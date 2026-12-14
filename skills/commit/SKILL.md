@@ -8,7 +8,7 @@ allowed-tools: Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(git a
 
 Create a well-formed git commit following the [Conventional Commits](https://www.conventionalcommits.org/) specification.
 
-No confirmation is needed to commit on a working branch (`CLAUDE.md` → «Git-коммиты»): one commit per finished, verified step. The user is asked only in step 0 (protected branch) and 4a (unbacked TODO). Push and merge are not part of this skill.
+No confirmation is needed to commit on a working branch (`CLAUDE.md` → «Git-коммиты»): one commit per finished, verified step. The user is asked only in step 0 (protected branch), 4a (unbacked TODO) and 4b (suspicious files). Push and merge are not part of this skill.
 
 ## Steps
 
@@ -23,6 +23,7 @@ No confirmation is needed to commit on a working branch (`CLAUDE.md` → «Git-�
 3. Run `git log --oneline -5` to match the style of recent commits in this project.
 4. Decide which files belong in this commit — skip build artifacts, caches, lock files unless explicitly changed on purpose.
 4a. **Deferred-work scan** (see `## Deferred-work scan` ниже) — блокирует stage, если в коммите есть `// TODO:` / `// FIXME:` / `// STOPSHIP:` без соответствующего `docs/todos/<...>.md`.
+4b. **Секреты и лишние файлы** — поле `commit.suspicious` того же скана 4a (`.env*`, ключи, `credentials`/`secret` в имени, файлы больше 1 МБ). Файл из списка входит в коммит → не stage'ить, `AskUserQuestion`: исключить / показать / закоммитить как есть. Не входит — в коммит не брать, вопрос не нужен. Гейт закоммиченное уже не проверит, поэтому этот шаг — последний заслон до push.
 5. Stage files with `git add <files>` if not already staged.
 6. Craft the commit message (see format below) and commit using HEREDOC syntax.
 

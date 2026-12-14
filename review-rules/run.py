@@ -105,9 +105,11 @@ def git(args: list[str]) -> str:
     ).stdout
 
 
-def base_point(base: str) -> str:
-    """Branch point with `base`. Diffing it against the working tree covers the commits of
+def base_point(base: str | None) -> str:
+    """HEAD without a base, else the branch point with it. Diffing it against the working tree covers the commits of
     the task AND the edits made after the last one; `<base>...` saw commits only."""
+    if not base:
+        return "HEAD"
     return git(["merge-base", base, "HEAD"]).strip() or base
 
 
@@ -115,7 +117,7 @@ def changed_files(staged: bool, base: str | None) -> list[str]:
     if staged and not base:
         out = git(["diff", "--cached", "--name-only", "--diff-filter=ACM"])
         return [f for f in out.splitlines() if f.strip()]
-    tracked = git(["diff", base_point(base) if base else "HEAD", "--name-only", "--diff-filter=ACM"])
+    tracked = git(["diff", base_point(base), "--name-only", "--diff-filter=ACM"])
     untracked = git(["ls-files", "--others", "--exclude-standard"])
     files = [f for f in tracked.splitlines() if f.strip()]
     files += [f for f in untracked.splitlines() if f.strip()]
@@ -140,12 +142,8 @@ def added_lines(staged: bool, base: str | None) -> dict[str, set[int]]:
     pre-existing legacy code in a file you merely touched (no commit lockout, and
     the Stop-hook's block stays loop-safe).
     """
-    if base:
-        args = ["diff", "-U0", base_point(base), "--diff-filter=ACM"]
-    elif staged:
-        args = ["diff", "-U0", "--cached", "--diff-filter=ACM"]
-    else:
-        args = ["diff", "-U0", "HEAD", "--diff-filter=ACM"]
+    ref = "--cached" if staged and not base else base_point(base)
+    args = ["diff", "-U0", ref, "--diff-filter=ACM"]
     out = git(args)
     result: dict[str, set[int]] = {}
     cur: str | None = None
@@ -171,7 +169,7 @@ def diff_hash(staged: bool, base: str | None) -> str:
     if staged and not base:
         d = git(["diff", "--cached"])
     else:
-        d = git(["diff", base_point(base) if base else "HEAD"]) +git(["ls-files", "--others", "--exclude-standard"])
+        d = git(["diff", base_point(base)]) + git(["ls-files", "--others", "--exclude-standard"])
     return hashlib.sha1(d.encode("utf-8", "replace")).hexdigest()[:8]
 
 
