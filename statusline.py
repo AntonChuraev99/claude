@@ -4,15 +4,15 @@
 
 Reads the status-line JSON payload on stdin and prints one line:
 
-    repo (branch) │ <ctx bar> │ $cost │ RAM <free> │ <devices> │ <status> │ <task title>
+    repo (branch) │ <ctx bar> │ $cost │ <devices> │ <status> │ <task title>
 
 Status icons: ⚡ turn running · ❓ waiting for your answer · 💤 idle,
-🤖N background agents still working · 📋done/total session todo list.
+🤖N background agents still working · 📋done/total session todo list ·
+🎯N% the agent's own estimate for the whole feature on this branch, across
+sessions (written by scripts/branch-progress.py, dimmed once stale).
 
-The RAM segment shows free physical memory, and appends an overcommit ratio
-(e.g. `2.6×`) once every process together has demanded more than the machine
-physically has — the point where everything starts paging to disk. Detail on
-what is holding it: `scripts/mem-report.ps1`.
+Free RAM is not shown (removed on the owner's request); for memory pressure run
+`scripts/mem-report.ps1`.
 
 Design notes
 ------------
@@ -43,6 +43,7 @@ from term import (  # noqa: E402  (path must be set before the import)
     DIM, ELLIPSIS, FALLBACK_COLS, GREEN, RED, RESET, YELLOW,
     dtrunc, dwidth, strip_ansi, terminal_cols,
 )
+import branch_progress  # noqa: E402
 
 TMP = os.environ.get("TEMP") or os.environ.get("TMP") or r"C:\Windows\Temp"
 ADB_CACHE = os.path.join(TMP, "statusline_adb_device")
@@ -58,6 +59,7 @@ ICON_ASK = "\u2753"           # waiting for the user's answer
 ICON_IDLE = "\U0001f4a4"      # idle, waiting for input
 ICON_AGENT = "\U0001f916"     # background agents
 ICON_TODO = "\U0001f4cb"      # todo list
+ICON_BRANCH = "\U0001f3af"    # agent's estimate for the whole branch feature
 
 
 # --------------------------------------------------------------------------
@@ -65,9 +67,9 @@ ICON_TODO = "\U0001f4cb"      # todo list
 # --------------------------------------------------------------------------
 
 def git_info(cwd):
-    """Return (branch, main_repo_name) without spawning git."""
+    """Return (branch, main_repo_name, common_git_dir) without spawning git."""
     if not cwd or not os.path.isdir(cwd):
-        return "", ""
+        return "", "", ""
     d = os.path.abspath(cwd)
     gitpath = None
     while True:
@@ -77,7 +79,7 @@ def git_info(cwd):
             break
         parent = os.path.dirname(d)
         if parent == d:
-            return "", ""
+            return "", "", ""
         d = parent
 
     gitdir = gitpath
@@ -86,9 +88,9 @@ def git_info(cwd):
             with open(gitpath, "r", encoding="utf-8", errors="replace") as f:
                 line = f.read().strip()
         except OSError:
-            return "", ""
+            return "", "", ""
         if not line.startswith("gitdir:"):
-            return "", ""
+            return "", "", ""
         gitdir = line.split(":", 1)[1].strip()
         if not os.path.isabs(gitdir):
             gitdir = os.path.normpath(os.path.join(d, gitdir))
@@ -116,7 +118,7 @@ def git_info(cwd):
     except OSError:
         pass
     repo = os.path.basename(os.path.dirname(os.path.normpath(common)))
-    return branch, repo
+    return branch, repo, common
 
 
 def norm(s):
@@ -412,65 +414,6 @@ def devices_segment(names, sel):
 
 
 # --------------------------------------------------------------------------
-# memory  (WinAPI struct fill — no subprocess, unlike the adb probe above)
-# --------------------------------------------------------------------------
-
-def ram_segment():
-    """Free physical RAM, plus an overcommit marker when the box is swapping.
-
-    `GlobalMemoryStatusEx` fills a struct in-process, so this costs a DLL call
-    rather than the detached-probe-plus-cache dance the adb segment needs.
-
-    The `ctypes` import is normally free here — `terminal_cols()` has already
-    pulled it into `sys.modules` by the time this runs. It only costs its full
-    ~6ms when `CLAUDE_TERM_COLS`/`CLAUDE_STATUSLINE_COLS` is set, because that
-    path returns before importing anything.
-
-    Two numbers, because free RAM alone hides the cause: `ullAvailPhys` says how
-    much is left right now, while commit charge (`ullTotalPageFile` minus
-    `ullAvailPageFile`) says how much every process has *demanded*. When the
-    second exceeds physical memory the machine pages to disk no matter how
-    healthy the first looks for a moment.
-    """
-    try:
-        import ctypes
-
-        class MEMORYSTATUSEX(ctypes.Structure):
-            _fields_ = [
-                ("dwLength", ctypes.c_ulong),
-                ("dwMemoryLoad", ctypes.c_ulong),
-                ("ullTotalPhys", ctypes.c_ulonglong),
-                ("ullAvailPhys", ctypes.c_ulonglong),
-                ("ullTotalPageFile", ctypes.c_ulonglong),
-                ("ullAvailPageFile", ctypes.c_ulonglong),
-                ("ullTotalVirtual", ctypes.c_ulonglong),
-                ("ullAvailVirtual", ctypes.c_ulonglong),
-                ("ullAvailExtendedVirtual", ctypes.c_ulonglong),
-            ]
-
-        stat = MEMORYSTATUSEX()
-        stat.dwLength = ctypes.sizeof(MEMORYSTATUSEX)
-        if not ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(stat)):
-            return ""
-        total = stat.ullTotalPhys
-        if total <= 0:
-            return ""
-
-        gb = 1024.0 ** 3
-        free_gb = stat.ullAvailPhys / gb
-        color = RED if free_gb < 1.0 else YELLOW if free_gb < 2.5 else GREEN
-        seg = "%sRAM %.1fG%s" % (color, free_gb, RESET)
-
-        commit = stat.ullTotalPageFile - stat.ullAvailPageFile
-        ratio = commit / float(total)
-        if ratio >= 1.2:
-            seg += " %s%.1f×%s" % (RED if ratio >= 2.0 else YELLOW, ratio, RESET)
-        return seg
-    except Exception:
-        return ""
-
-
-# --------------------------------------------------------------------------
 # main
 # --------------------------------------------------------------------------
 
@@ -497,7 +440,8 @@ def main():
     refresh_devices_async()
 
     # --- location: repo plus branch, without saying the same thing twice ----
-    branch, repo = git_info(cwd)
+    branch, repo, common = git_info(cwd)
+    estimate = branch_progress.read_estimate(common, branch)
     if not branch:
         branch = (payload.get("worktree") or {}).get("branch") or ""
     if not repo:
@@ -548,6 +492,9 @@ def main():
         status += " %s%d" % (ICON_AGENT, agents)
     if total:
         status += " %s%s%d/%d%s" % (DIM, ICON_TODO, done, total, RESET)
+    if estimate:
+        ecolor = DIM if branch_progress.is_stale(estimate) else GREEN if estimate["pct"] >= 100 else ""
+        status += " %s%s%d%%%s" % (ecolor, ICON_BRANCH, estimate["pct"], RESET)
 
     # --- title: the live task summary, refreshed by Claude Code -------------
     title = clean_title(payload.get("session_name") or state.get("last_prompt") or "")
@@ -555,7 +502,7 @@ def main():
     # --- assemble; the bar and status always stay, the rest sheds ----------
     cols = terminal_cols()
     names, sel = read_devices()
-    parts = [loc, bar, DIM + "$%.2f" % cost + RESET, ram_segment(),
+    parts = [loc, bar, DIM + "$%.2f" % cost + RESET,
              devices_segment(names, sel), status]
 
     def build():
@@ -563,7 +510,7 @@ def main():
         return joined, dwidth(strip_ansi(joined))
 
     joined, used = build()
-    for drop in (4, 2, 3):  # devices first, then cost, then RAM
+    for drop in (3, 2):  # devices first, then cost
         if used <= cols:
             break
         parts[drop] = ""

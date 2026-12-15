@@ -84,7 +84,7 @@ the main agent and fact-checked by `docs-facts-guard`), `gradle-deps-update`,
 ├── notify.ps1                 # Windows toast notifications (Stop / Notification hooks)
 ├── scripts/                   # hand-run diagnostics, not wired to any event
 │   └── mem-report.ps1         # RAM breakdown by group + what is redundant
-├── statusline.py              # status line (branch · context · cost · RAM · device · state · task)
+├── statusline.py              # status line (branch · context · cost · device · state · branch progress · task)
 ├── statusline-adb.sh          # detached ADB device probe feeding the status line
 ├── statusline.sh              # shim → statusline.py (for sessions started before the switch)
 ├── toast-action.ps1 / .vbs    # toast button actions (open folder / focus terminal)
