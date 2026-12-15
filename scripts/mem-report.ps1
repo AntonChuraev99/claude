@@ -14,8 +14,8 @@
 
     Двух величин две, и они не взаимозаменяемы:
       * СИСТЕМНЫЙ commit charge (GlobalMemoryStatusEx) — заголовочная цифра и
-        основа overcommit; включает ядро и shared-страницы. Тот же источник, что
-        у RAM-сегмента в statusline.py, чтобы две поверхности не расходились.
+        основа overcommit; включает ядро и shared-страницы. Его же показывал
+        RAM-сегмент statusline.py (снят 2026-12-15).
       * Сумма PRIVATE commit по процессам (Win32_Process.PageFileUsage, КБ) —
         печатается отдельной строкой; она заведомо меньше системной.
 
@@ -33,8 +33,8 @@
 .PARAMETER Json
     Machine-readable вывод вместо таблиц, ключи ASCII. Для внешних потребителей.
     Status line сюда НЕ ходит и ходить не должен: подпроцесс в рендере дороже
-    всего рендера (см. Design notes в statusline.py), поэтому её RAM-сегмент
-    зовёт тот же WinAPI напрямую.
+    всего рендера (см. Design notes в statusline.py). Память status line больше
+    не показывает (сегмент RAM снят 2026-12-15).
 
 .EXAMPLE
     pwsh -NoProfile -File scripts/mem-report.ps1
@@ -67,13 +67,12 @@ try {
 # сбор
 # --------------------------------------------------------------------------
 
-# Тот же источник, что у RAM-сегмента в statusline.py (GlobalMemoryStatusEx).
+# Источник — GlobalMemoryStatusEx (его же звал бывший RAM-сегмент statusline.py).
 # Раньше здесь стоял Win32_OperatingSystem.FreePhysicalMemory, а он считает
 # только free list, без standby-кэша — из-за чего два инструмента показывали
 # разную «свободную память» в одну и ту же минуту. Счётчики производительности
 # не годятся: их имена локализованы, на русской Windows путь \Memory\... не
-# резолвится. P/Invoke даёт те же числа, что видит statusline, независимо от
-# локали.
+# резолвится. P/Invoke даёт те же числа независимо от локали.
 Add-Type -Namespace MemRep -Name Native -MemberDefinition @'
 [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Auto)]
 public struct MEMORYSTATUSEX {
@@ -106,7 +105,7 @@ $freeGB = [math]::Round($mem.ullAvailPhys / 1GB, 1)
 $usedGB = [math]::Round($totalGB - $freeGB, 1)
 
 # Системный commit charge — включает ядро и shared-страницы, поэтому он выше
-# суммы private-commit по процессам. Именно его показывает statusline; сумма по
+# суммы private-commit по процессам. Он — заголовочная цифра; сумма по
 # процессам печатается отдельной строкой как «в том числе».
 $commitSysGB = [math]::Round(($mem.ullTotalPageFile - $mem.ullAvailPageFile) / 1GB, 1)
 
@@ -202,8 +201,8 @@ $byPid = @{}
 foreach ($r in $rows) { $byPid[[int]$r.PID] = $r }
 
 $commitProcGB = [math]::Round((($rows | Measure-Object CommitMB -Sum).Sum) / 1KB, 1)
-# Overcommit считаем по СИСТЕМНОМУ commit charge — та же величина, что в
-# statusline; сумма по процессам её недосчитывает (нет ядра и shared).
+# Overcommit считаем по СИСТЕМНОМУ commit charge; сумма по процессам его
+# недосчитывает (нет ядра и shared).
 $overcommit = if ($totalGB -gt 0) { [math]::Round($commitSysGB / $totalGB, 2) } else { 0 }
 
 # --------------------------------------------------------------------------
@@ -440,7 +439,7 @@ if ($Json) {
 }
 
 $pressureColor = if ($freeGB -lt 1) { 'Red' } elseif ($freeGB -lt 2.5) { 'Yellow' } else { 'Green' }
-# Шкала та же, что у RAM-сегмента statusline.py: жёлтый с 1.2×, красный с 2.0×.
+# Шкала overcommit: жёлтый с 1.2×, красный с 2.0×.
 $commitColor = if ($overcommit -ge 2.0) { 'Red' } elseif ($overcommit -ge 1.2) { 'Yellow' } else { 'Green' }
 
 Write-Host ''
