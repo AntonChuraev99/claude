@@ -46,6 +46,10 @@ lib/__pycache__/
 # --- 4. Subagents -----------------------------------------------------------
 !/agents/
 !/agents/**
+#  Agents that `npx impeccable update` installs next to ours. They belong to
+#  the third-party Impeccable skill (itself not tracked, see skills/) and
+#  are refreshed by its updater, so they stay out of this repo.
+/agents/impeccable-*.md
 
 # --- 5. Slash commands ------------------------------------------------------
 !/commands/
