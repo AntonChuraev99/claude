@@ -27,5 +27,33 @@ for desc, want in CASES:
     if got != want:
         fails += 1
         print(f"FAIL: {desc!r} -> {got!r}, want {want!r}")
-print(f"{len(CASES) - fails} passed, {fails} failed")
+
+
+def test_cp1251_stdout():
+    """Regression for #96: a cp1251 stdout pipe on Windows must not crash the report."""
+    import json, subprocess, tempfile
+    with tempfile.TemporaryDirectory() as tmp:
+        proj = os.path.join(tmp, "projects", "demo-proj")
+        os.makedirs(proj)
+        session = os.path.join(proj, "abcdef123456.jsonl")
+        lines = [
+            {"type": "user", "timestamp": "2026-12-18T10:00:00Z", "message": {"role": "user", "content": "hello"}},
+            {"type": "assistant", "timestamp": "2026-12-18T10:00:05Z", "message": {"role": "assistant", "content": [{"type": "text", "text": "hi"}]}},
+            {"type": "summary", "padding": "x" * 310000},
+        ]
+        with open(session, "w", encoding="utf-8") as f:
+            for line in lines:
+                f.write(json.dumps(line) + "\n")
+        env = dict(os.environ, CLAUDE_CONFIG_DIR=tmp, PYTHONIOENCODING="cp1251")
+        proc = subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "session-stages.py"), "7"],
+                              capture_output=True, env=env)
+        ok = proc.returncode == 0 and "\u2192" in proc.stdout.decode("utf-8", "replace")
+        if not ok:
+            print(f"FAIL: cp1251 stdout exit={proc.returncode} stderr={proc.stderr.decode('utf-8','replace')[-300:]}")
+        return ok
+
+
+if not test_cp1251_stdout():
+    fails += 1
+print(f"{len(CASES) + 1 - fails} passed, {fails} failed")
 sys.exit(1 if fails else 0)

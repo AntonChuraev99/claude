@@ -294,6 +294,8 @@ def kind_of(desc, kinds):
 def fmt(s): return f"{s/60:6.1f}m"
 
 def main():
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")  # cp1251-pipes on Windows cannot print the Cyrillic report and arrows
     files = []
     for p in glob.glob(os.path.join(ROOT, "*", "*.jsonl")):
         if SELF_SESSION and SELF_SESSION in p: continue
