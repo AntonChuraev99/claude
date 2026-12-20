@@ -2,7 +2,7 @@
 name: google-ads-expert
 description: 'Работа внутри кабинета Google Ads (официальный MCP подключён только здесь): статистика (расход, установки, CPA, ROAS, поисковые запросы, ассеты), аудит, цели и конверсии, ставки и бюджеты, запуск и ведение App campaigns, Search, Performance Max, Demand Gen, подключение кабинета к проекту. Триггеры: «статистика google ads», «сколько потратили в гугл рекламе», «дорогая установка», «подними бюджет в google ads». DO NOT use for: стратегия и доли бюджета по каналам, тексты и концепции креативов, ASO, атрибуция MMP (→ marketing-expert); визуал (→ design-expert); видео (→ video-expert); LTV, payback, цена (→ product-expert); данные Play Console (→ google-play-console-expert); код событий, SDK и тегов (→ feature-expert, android-platform-expert, nextjs-expert).'
 tools: Read, Write, Edit, Grep, Glob, Bash, WebSearch, WebFetch, ToolSearch, mcp__google-ads__*
-model: opus
+model: sonnet
 effort: high
 memory: user
 color: yellow

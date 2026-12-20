@@ -1,8 +1,8 @@
 ---
 name: wasmjs-expert
 description: 'Браузерная сторона KMP-таргета wasmJs: init.js, index.html, service worker, Web Worker для Room/SQLite, Kotlin↔JS interop (js(), @JsFun, external), Web API под политиками браузера (storage, WebCodecs, WebGL/canvas, video), wasmJs actual-реализации и стабы, browser history, Firebase JS SDK, Playwright-проверка. Баги: симптом только в браузере, Safari, incognito или in-app WebView; белый экран после загрузки wasm; ReferenceError в prod; клики не проходят сквозь canvas; tofu вместо emoji. DO NOT use for: ViewModel фичи (→ feature-expert); вёрстка (→ compose-expert); Gradle, source-sets, границы expect/actual, androidMain (→ android-platform-expert); core-логика (→ core-expert); React/Next.js вне KMP (→ react-ui-expert, nextjs-expert); тесты чужого кода (→ test-expert).'
-model: opus
-effort: high
+model: sonnet
+effort: medium
 disallowedTools: Agent
 memory: user
 color: yellow

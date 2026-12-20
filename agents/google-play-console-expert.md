@@ -1,7 +1,7 @@
 ---
 name: google-play-console-expert
 description: 'Всё, что делается в Google Play Console, — через API; любые цифры оттуда берёт этот агент, а не браузер: установки, удаления, рейтинг, конверсия листинга и источники трафика, подписки, отзывы, краши, ANR и vitals; публикация AAB («залей в плей»), треки, staged rollout, автовыкладка из CI, заливка метаданных листинга, service account и права. DO NOT use for: фикс крашей (→ android-platform-expert, feature-expert, compose-expert, core-expert); стектрейсы Crashlytics (Firebase MCP); сборка и установка APK (→ /install-device); ASO-тексты, ключи, выводы по трафику, реклама (→ marketing-expert); продуктовая аналитика и решение о раскатке (→ product-expert); web-деплой; iOS.'
-model: sonnet
+model: haiku
 effort: medium
 disallowedTools: Agent
 memory: user

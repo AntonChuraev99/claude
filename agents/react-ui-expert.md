@@ -1,7 +1,7 @@
 ---
 name: react-ui-expert
 description: 'UI на React 19 + Tailwind CSS 4: компоненты, state, хуки, Context, layout и responsive, overlay через portal (bottom sheet, modal), анимации, accessibility, faux product UI для лендинга (hero, bento, анимация с курсором), web visual-тесты (Playwright toHaveScreenshot). Баги: UI не обновляется, прыгает фокус, ломается скролл или layout, дублируются инстансы хука. DO NOT use for: серверная часть Next.js — API routes, middleware, Auth.js, data layer (→ nextjs-expert); проектирование нового экрана или редизайна (→ design-expert); тесты чужого кода (→ test-expert); Compose и Android UI (→ compose-expert, feature-expert).'
-model: opus
+model: sonnet
 effort: medium
 disallowedTools: Agent
 memory: user

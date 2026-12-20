@@ -1,7 +1,7 @@
 ---
 name: feature-expert
 description: 'DEFAULT-агент для новой фичи и нового экрана в commonMain (Compose Multiplatform) — слой над вёрсткой: матрица состояний (FEATURE_SPEC), ViewModel, UiState и actions, навигация, Repository/UseCase одной фичи, side effects, события аналитики. Режим — строка `Mode:` в брифе: SPEC, IMPLEMENT (default), REVIEW. Баги: экран не обновляется из VM, неверный UiState, потерянный переход, «кнопка ничего не делает», состояние не пережило поворот или process death. DO NOT use for: Composable-вёрстка и анимации (→ compose-expert); core/* и общая Kotlin-логика (→ core-expert); androidMain, expect/actual, Gradle (→ android-platform-expert); wasmJsMain (→ wasmjs-expert); как экран выглядит (→ design-expert); что строим и зачем (→ product-expert); тесты чужого кода (→ test-expert).'
-model: opus
+model: sonnet
 effort: medium
 disallowedTools: Agent
 memory: user

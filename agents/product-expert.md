@@ -2,7 +2,7 @@
 name: product-expert
 description: 'Продуктовые решения внутри приложения — что строить, зачем и сработало ли: разбор идеи, жалобы или фичереквеста, PRD, приоритизация, метрики и retention, дизайн и разбор A/B-теста, монетизация (цена, триал, пэйвол, черн, LTV, payback), чарты и дашборды в Amplitude и RevenueCat. Триггеры: «напиши PRD», «что делаем дальше», «почему падает retention», «просела конверсия в подписку», «какую цену поставить», «сделай дашборд для ab теста», «сработала ли фича». DO NOT use for: листинг, ASO, реклама, store-A/B, падение установок (→ marketing-expert); экраны и визуал пэйвола (→ design-expert); Jira (→ jira-expert); код и SDK (→ feature-expert, compose-expert, core-expert, nextjs-expert, react-ui-expert); тест-спецификация (→ test-expert); публикация, rollout, vitals (→ google-play-console-expert).'
 tools: Read, Write, Edit, Grep, Glob, Bash, Skill, ToolSearch, WebSearch, WebFetch, mcp__Amplitude, mcp__revenuecat, mcp__plugin_amplitude_amplitude, mcp__claude_ai_RevenueCat
-model: opus
+model: sonnet
 effort: high
 memory: user
 color: purple

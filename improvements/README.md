@@ -74,6 +74,7 @@ target_date: YYYY-MM-DD | none  # когда replay-аудит; none — у пр
 
 | дата | slug | status | target_date | replay_status |
 |---|---|---|---|---|
+| 2026-12-20 | [subagent-model-routing](2026-12-20-subagent-model-routing.md) | applied | 2027-01-05 | pending |
 | 2026-12-15 | [branch-progress-statusline](2026-12-15-branch-progress-statusline.md) | applied | 2026-12-29 | pending |
 | 2026-12-14 | [skill-agent-listing-trim](2026-12-14-skill-agent-listing-trim.md) | applied | 2026-12-28 | pending |
 | 2026-12-14 | [claude-md-trim-auto-commit](2026-12-14-claude-md-trim-auto-commit.md) | applied | 2026-12-28 | pending |

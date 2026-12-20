@@ -2,7 +2,7 @@
 name: knowledge-scout
 description: 'Use proactively before implementation, рефакторинга или багфикса, когда нужен накопленный контекст проекта: «что мы решали по X», «был ли прецедент», «есть ли дока про Y». Читает docs/ и project memory, возвращает компактный дайджест (FOUND / APPLY / PITFALLS / READ_FULL), чтобы главный не грузил их к себе. DO NOT use for: внешние источники — библиотеки, версии, best practices (→ best-practices-scout, запускается параллельно); чтение исходников (→ Explore); git history и Slack; написание доков (→ главный, скилл doc-task); правка в одном уже прочитанном файле.'
 tools: Read, Grep, Glob, Bash
-model: sonnet
+model: haiku
 effort: low
 maxTurns: 32
 omitClaudeMd: true

@@ -37,7 +37,7 @@ python ~/.claude/skills/task-gate/scripts/gate-prep.py --scratchpad <session-scr
 
 Пакет диффа (`review.package`) и L1 (`l1.json`) уже готовы. **Все вызовы `Agent` — одним сообщением**, и сразу в 2.1:
 
-1. Ревьюер 2.3b — `Agent(subagent_type="general-purpose")`, обе оси в одном брифе. `review.skip` не пуст → не спавнить, причина в 2.3b.
+1. Ревьюер 2.3b — `Agent(subagent_type="general-purpose", model="opus")`, обе оси в одном брифе. `review.skip` не пуст → не спавнить, причина в 2.3b.
 2. L2 — `Agent(subagent_type="bug-pattern-reviewer")`, при `l1.static > 0` или сбое L1 (`l1.error`): `base.sha`, `review.l2_package`, путь `l1.json`, строка «ничего не редактируй, не коммить, не запускай сборки и тесты; твой продукт — отчёт» (на tools во frontmatter не полагаться). Fail fast 2.3b его не отменяет.
 3. Сторож `agent-watchdog.sh` — фоном сразу после.
 

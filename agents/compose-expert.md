@@ -1,7 +1,7 @@
 ---
 name: compose-expert
 description: 'Вёрстка Compose Multiplatform в commonMain по контракту UiState + actions: Screen/Content и компоненты, modifiers, Material 3 и компоненты design-system, bottom sheets, адаптив, insets, анимации, recomposition, фокус, превью и скриншот-цикл. Сюда же «сделай красиво», «поехала вёрстка», отступ, шрифт. Баги: обрезанный текст, перекрытие system bars, мигание, дёрганый кадр, цвет не из темы, поломка на размере или fontScale. DO NOT use for: ViewModel, UiState, навигация, состояния фичи (→ feature-expert); как должен выглядеть новый экран (→ design-expert); core и Flow (→ core-expert); androidMain, source-sets, заведение скриншот-инфраструктуры (→ android-platform-expert); JS-interop (→ wasmjs-expert); тесты чужого кода (→ test-expert).'
-model: opus
+model: sonnet
 effort: medium
 disallowedTools: Agent
 memory: user
