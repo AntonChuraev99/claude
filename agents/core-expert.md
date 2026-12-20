@@ -1,7 +1,7 @@
 ---
 name: core-expert
 description: 'Код в core/* и чистая Kotlin-логика, которой не владеет одна фича: data / domain / network / storage / analytics, общие Repository и UseCase для 2+ фич, Koin-модули core, вынос общего из фичи; корутины, Flow, обработка ошибок, kotlinx.serialization и datetime, коллекции, идиоматика. Баги: гонка в корутине, Flow не эмитит, проглоченная ошибка, неверный маппинг, stale-кеш, ретраи, сериализация. DO NOT use for: экран, ViewModel, Repository/UseCase одной фичи (→ feature-expert); вёрстка и design-system (→ compose-expert); androidMain, Gradle любого модуля, source-sets, expect/actual (→ android-platform-expert); JS-interop (→ wasmjs-expert); тесты чужого кода (→ test-expert).'
-model: opus
+model: sonnet
 effort: medium
 disallowedTools: Agent
 memory: user

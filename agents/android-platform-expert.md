@@ -1,8 +1,8 @@
 ---
 name: android-platform-expert
 description: 'Android-платформа и архитектура KMP: androidMain (actual, Hilt/@EntryPoint, Room driver, Media3, Manifest, BuildConfig), границы commonMain / androidMain / wasmJsMain, expect/actual, source-sets, схема Koin, миграция кода в commonMain; Gradle/AGP-конфиг любого модуля, включая core/* и wasmJs (build.gradle.kts, libs.versions.toml, convention-плагины, detekt); скриншот-инфраструктура Android (Roborazzi, Robolectric). Баги: краш только на Android, только в release или после апгрейда AGP; NoDefinitionFoundException, getIdentifier=0. DO NOT use for: ViewModel, UiState и навигация фичи (→ feature-expert); вёрстка и превью (→ compose-expert); браузерная сторона wasmJs (→ wasmjs-expert); core/* и чистая Kotlin-логика (→ core-expert); тесты чужого кода (→ test-expert).'
-model: opus
-effort: high
+model: sonnet
+effort: medium
 disallowedTools: Agent
 memory: user
 color: orange

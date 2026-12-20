@@ -15,8 +15,8 @@ when_to_use: «создай субагента», «напиши агента д
 name: feature-expert                   # имя, по нему @-упоминание
 description: <когда вызывать + DO NOT use>   # по нему Claude решает делегировать
 tools: Read, Grep, Glob, Edit, Write, Bash   # allowlist; чем уже, тем лучше
-model: opus                            # opus | sonnet | haiku | fable | inherit
-effort: high                           # low | medium | high | xhigh | max — бюджет рассуждения
+model: sonnet                          # opus | sonnet | haiku | fable | inherit
+effort: medium                         # low | medium | high | xhigh | max — бюджет рассуждения
 memory: user                           # user | project | local — своя база знаний агента; дока советует project, но для ~/.claude/agents/ верен user
 skills: material-3-skill, edge-to-edge # полностью препоадятся в контекст агента
 color: green
@@ -25,7 +25,8 @@ color: green
 
 Полный набор полей на Claude Code 2.1.x: `name`, `description`, `tools`, `disallowedTools`, `model`, `effort`, `permissionMode`, `maxTurns`, `skills`, `mcpServers`, `hooks`, `memory`, `background`, `omitClaudeMd`, `isolation`, `color`, `initialPrompt`, `experimental.cacheTtl`.
 
-- **`effort`** — режет бюджет рассуждения, не трогая модель. Ставится каждому агенту осознанно: исполнение по готовой процедуре и сбор данных — `low`; реализация по готовой спеке или контракту — `medium` (Opus 5.5 на `medium` в кодинге не хуже Opus 5 на `high`; гипотеза с replay — improvements `2026-10-12-opus-5-5-prompt-audit`); проектирование архитектуры, выбор решения, платформенная отладка, суждение «настоящая находка или ложная» — `high`. Это правильный рычаг там, где раньше тянуло понизить модель: качество модели остаётся, платит только длина размышления.
+- **`effort`** — режет бюджет рассуждения, не трогая модель. Ставится каждому агенту осознанно: исполнение по готовой процедуре и сбор данных — `low`; реализация по готовой спеке или контракту — `medium` (Opus 5.5 на `medium` в кодинге не хуже Opus 5 на `high`; гипотеза с replay — improvements `2026-10-12-opus-5-5-prompt-audit`); проектирование архитектуры, выбор решения, платформенная отладка, суждение «настоящая находка или ложная» — `high`.
+- **`model`** — экономия лимита подписки (improvements `2026-12-20-subagent-model-routing`): поиск, чтение, сбор данных из API — `haiku`; специалист-исполнитель, тесты, продуктовые и маркетинговые агенты — `sonnet`; судейская работа (ревью находок) и дизайн — `opus`. `inherit` не ставить: при главном на Opus это тихий Opus. Сложную задачу главный повышает до Opus параметром `model` в вызове — он важнее frontmatter.
 - **`experimental.cacheTtl`** (`"5m"` | `"1h"`) — субагент живёт в отдельном cache-бакете и **не наследует TTL материнской сессии**. Глобально это решается ключом `subagentPromptCacheTtl` в `settings.json`; per-agent поле нужно, только чтобы отклониться от него. Учти: 1h-записи в кеш билятся дороже, а при overage подписки «1h» игнорируется.
 - **`maxTurns`** соблюдается с v2.1.246 (дока `code.claude.com/docs/en/sub-agents`, сверено 2026-09-15): по исчерпании агент останавливается, а результат помечается как partial. Это рабочий рычаг против turn-explosion — жёсткий cap («≤3 git-вызова», «≤N turns») ставить полем, а не только текстом в теле.
 - **`omitClaudeMd: true`** (v2.1.271+) — агент не получает иерархию CLAUDE.md. Для агента, который всё нужное берёт из брифа (верификатор, форматтер, исполнитель по готовому пакету), это экономит контекст на каждом вызове и убирает соблазн «исследовать» по правилам проекта вместо фактов из брифа. Специалисту, который пишет прод-код, CLAUDE.md нужен — поле не ставить.

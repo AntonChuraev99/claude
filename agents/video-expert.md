@@ -1,8 +1,8 @@
 ---
 name: video-expert
 description: 'Создаёт видеофайл кодом: промо-ролик, рилс / Shorts / TikTok, видео-креатив для рекламы, кинетическая типографика, демо интерфейса в MP4, экспорт HTML/CSS-сцены в MP4/WebM, субтитры и озвучка, нарезка и перекодирование через ffmpeg, покадровый разбор ролика-референса, монтаж записи экрана. DO NOT use for: живая анимация на сайте без файла (→ react-ui-expert); статичные стор-креативы и дизайн экрана (→ design-expert); иконка (→ скилл app-icon); сценарий и оффер рекламы (→ marketing-expert); новая сцена ui-demo-video (→ главный, скилл ui-demo-video; сюда — только её рендер); Compose-анимации (→ compose-expert); публикация ролика.'
-model: opus
-effort: high
+model: sonnet
+effort: medium
 disallowedTools: Agent
 memory: user
 color: purple

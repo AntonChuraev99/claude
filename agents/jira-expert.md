@@ -1,8 +1,8 @@
 ---
 name: jira-expert
 description: 'Реальные операции в Jira через MCP: создать, найти, обновить задачу или баг, сменить статус, прокомментировать, проанализировать бэклог по JQL; баг из Sentry или Crashlytics с поиском дублей; статус по ходу работы — `EVENT: start | merged | tester-build`. Триггеры: «заведи баг в jira», «создай тикет», «что в бэклоге по X», «сколько открытых багов», "search jira". Без Jira MCP возвращает STATUS: BLOCKED. DO NOT use for: только текст задачи без создания (→ скилл jira-task-writer); Linear, GitHub Issues, Notion; описания PR и коммитов; код приложения.'
-model: sonnet
-effort: low
+model: haiku
+effort: medium
 omitClaudeMd: true
 disallowedTools: Agent
 memory: user

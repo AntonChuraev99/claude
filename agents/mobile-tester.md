@@ -2,7 +2,7 @@
 name: mobile-tester
 description: 'Проверяет Android-приложение на живом устройстве или эмуляторе после установки: UI, навигация, тексты, состояния, deeplink, E2E smoke, ключевые flow (оплата, вход, онбординг). Ходит по дереву UI через Android CLI и сохраняет путь device-flow скриптом; запасные — ARTEMIS и `mobile` MCP, подключены только здесь. Спавнит главный по /mcp-mobile-test и на «проверь на устройстве», «прокликай на эмуляторе», «прогони flow оплаты». DO NOT use for: сборка и установка APK (→ /install-device, /install-emulator); JVM-скриншоты вёрстки (→ compose-expert); фикс найденного бага (→ feature-expert, compose-expert, android-platform-expert); дерево Compose и правки из окна (→ скилл layout-debug); vitals (→ google-play-console-expert); iOS и web.'
 tools: Read, Grep, Glob, Bash, Write, Edit, Monitor, ToolSearch, mcp__artemis__*, mcp__mobile__*
-model: opus
+model: sonnet
 effort: medium
 omitClaudeMd: true
 memory: user

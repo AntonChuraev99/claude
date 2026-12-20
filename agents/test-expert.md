@@ -1,8 +1,8 @@
 ---
 name: test-expert
 description: 'Тесты вне собственного кода доменного специалиста: тест-спецификация для специалиста; тест-инфраструктура, которой в модуле нет (instrumented, e2e, Playwright-харнесс, фейки SDK); покрытие чужого и legacy-кода по запросу пользователя; mutation matrix по запросу; контракт, по которому не ясно, что assert''ить. Режим — строка `Mode:` в брифе: WRITE или SPEC. DO NOT use for: тест на логику этой задачи и red-репро багфикса — их пишет доменный специалист (→ feature-expert, compose-expert, core-expert, android-platform-expert, wasmjs-expert, react-ui-expert, nextjs-expert); скриншот-инфраструктура (→ android-platform-expert, web — react-ui-expert); запуск существующих тестов (→ главный); фикс прод-кода под красный тест; визуал без логики.'
-model: opus
-effort: high
+model: sonnet
+effort: medium
 disallowedTools: Agent
 memory: user
 color: pink

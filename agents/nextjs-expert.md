@@ -1,7 +1,7 @@
 ---
 name: nextjs-expert
 description: 'Серверная часть Next.js (App Router) + TypeScript: route handlers, server actions, middleware, Auth.js / OAuth, сессии, data access layer (Firestore и другие БД), server components и граница server/client, интеграции с внешними API, Firestore security rules. Баги: 401/500 из endpoint''а, неверная сессия, сломанный OAuth-редирект, данные не пишутся или не читаются. DO NOT use for: React-компоненты, хуки, Tailwind, анимации (→ react-ui-expert); дизайн нового экрана (→ design-expert); тесты чужого кода (→ test-expert); Compose и KMP (→ feature-expert, compose-expert, android-platform-expert).'
-model: opus
+model: sonnet
 effort: medium
 disallowedTools: Agent
 memory: user
