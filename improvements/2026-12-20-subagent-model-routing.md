@@ -32,11 +32,11 @@ target_date: 2027-01-05
 - `agents/*.md` frontmatter:
   - Sonnet `medium`: feature, compose, react-ui, nextjs, wasmjs, core, android-platform, video, mobile-tester, test-expert;
   - Sonnet `high`: product, marketing, google-ads;
-  - Haiku `medium`: knowledge-scout, jira-expert, google-play-console-expert;
+  - Haiku, effort прежний: knowledge-scout, jira-expert (`low`), google-play-console-expert (`medium`);
   - без изменений: `design-expert` (Opus, решение пользователя), `bug-pattern-reviewer` (Opus, судейская работа), `best-practices-scout` (Sonnet), `impeccable-*` (inherit).
 - `agents/Explore.md` — новый, перекрывает встроенный `Explore`, Haiku.
 - `hooks/subagent-model-choice.js` + тесты: `Agent` с `general-purpose`/`Plan`/`claude` без `model` → deny с таблицей выбора. Решение пользователя: модель встроенным агентам главный выбирает сам. `fork` не трогается — Claude Code всегда даёт ему модель родителя.
-- `CLAUDE.md` → «Делегирование»: пункт «Модель субагента» — правило повышения до Opus (3+ модулей, миграция, архитектура, полный протокол systematic-debugging, повтор провала Sonnet).
+- `CLAUDE.md` → «Делегирование»: пункт «Модель субагента» — правило повышения до Opus (3+ модулей, миграция, архитектура, полный протокол systematic-debugging, повтор провала Sonnet). Рост компенсирован (`CONTRIBUTING.md` «CLAUDE.md must not grow»): пункты про ревью диффа и про бриф длиннее 8k слиты с соседними, убрана справочная фраза о хуке `bash-tool-discipline.js`.
 - `skills/task-gate`: совмещённый ревьюер 2.3b и Spec — `model: "opus"`, отдельный Standards — `model: "sonnet"`. `skills/harness-doctor` — `general-purpose` на Sonnet.
 - `scripts/subagent-usage-by-agent.py` — скрипт метрики.
 
