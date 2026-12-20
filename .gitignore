@@ -46,6 +46,9 @@ lib/__pycache__/
 # --- 4. Subagents -----------------------------------------------------------
 !/agents/
 !/agents/**
+#  Third-party agents installed with the impeccable skill (pbakaus, Apache-2.0).
+#  The skill itself is not tracked, and its update overwrites these files.
+/agents/impeccable-*.md
 
 # --- 5. Slash commands ------------------------------------------------------
 !/commands/
