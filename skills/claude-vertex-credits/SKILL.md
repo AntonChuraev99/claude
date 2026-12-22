@@ -69,7 +69,7 @@ Opus закреплён на 5.5 намеренно. `claude-opus-5-6` на Vert
 `requires data sharing`, пока проект не включит передачу промптов и ответов
 этой модели в Anthropic. Включает её только пользователь, по
 [инструкции Anthropic](https://platform.claude.com/docs/en/build-with-claude/claude-models-on-google-cloud/google-managed#data-sharing).
-После этого поменяй `OPUS_ID` в `vertex.sh` и повтори `setup` (проверено
+После этого поменяй `OPUS_ID` в `vertex.sh` и повтори `setup` с тем же `--model` (проверено
 2026-12-22).
 
 | Модель | Input | Cache read | Output |
@@ -78,7 +78,8 @@ Opus закреплён на 5.5 намеренно. `claude-opus-5-6` на Vert
 | Sonnet 5.6 | $2 | $0.10 | $10 |
 | Haiku 5.5 | $0.10 | $0.01 | $0.50 |
 
-Цены за 1M токенов, по странице цен Anthropic на 2026-11-20. Региональные
+Цены за 1M токенов, по странице цен Anthropic на 2026-11-20; Sonnet 5.6 — по
+гайду миграции Anthropic, 2026-12-22. Региональные
 endpoint дороже на 10% и новые модели не обслуживают. Активная сессия на
 Sonnet — порядка $1-3 в час (оценка, не замер). Расход сессии показывает
 `/cost`.
