@@ -1,4 +1,4 @@
-<!-- Инжектит hooks/model-overlay.js: SessionStart на Opus 5.5 и фолбэк без данных о модели (/clear). Только поведение самой модели; советы, как писать для неё промпты, — skills/subagent-authoring. -->
+<!-- Инжектит hooks/model-overlay.js: SessionStart на Opus 5.5. Только поведение самой модели; советы, как писать для неё промпты, — skills/subagent-authoring. -->
 
 # Model overlay — Opus 5.5
 

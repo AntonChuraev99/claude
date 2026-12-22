@@ -8,13 +8,14 @@
 // Reads the active model from the hook's stdin JSON — ground truth from the runtime, NOT the
 // model's self-report — and returns the matching overlay file as additionalContext.
 //   fable*     -> fable.md
-//   *opus-5-5* -> opus-5-5.md
-//   *opus-5*   -> opus-5.md
+//   opus-5-6+  -> opus-5-6.md (newest; also any later 5.x)
+//   opus-5-5   -> opus-5-5.md
+//   opus-5     -> opus-5.md
 //   else       -> opus.md  (Opus 4.x overlay AND the fallback when a picked file is missing)
 // Events:
 //   SessionStart    -> `.model`. On /clear (and possibly /compact) the payload carries NO model:
 //                      the last known model id is read from the cache; no cache -> newest
-//                      overlay (opus-5-5.md).
+//                      overlay (NEWEST).
 //   SubagentStart   -> subagent.md, no model routing, no cache write.
 //   PostModelSwitch -> `.to_model` / `.from_model` (CLI >= 2.1.251). The overlay is sent once per
 //                      switch and only when the switch changes the overlay file; the cache always
@@ -43,15 +44,20 @@ const crypto = require('crypto');
 
 const CACHE_TTL_MS = 14 * 24 * 60 * 60 * 1000;
 
-// Overlay file by model family (case-insensitive substring). opus-5-5 is tested before
-// opus-5; opus-5 matches claude-opus-5 / [1m] / bedrock arns, but NOT claude-opus-4-5.
+const NEWEST = 'opus-5-6.md';
+
+// Overlay file by model family (case-insensitive). The minor version is parsed, not matched by
+// substring: a new 5.x release without its own overlay gets the newest one instead of falling
+// through to opus-5.md (that happened to both 5.5 and 5.6). (?!\d) keeps a dated id such as
+// claude-opus-5-20260724 out of the minor version; claude-opus-4-5 never matches opus-5.
 function overlayFile(model) {
     const m = String(model || '').toLowerCase();
-    if (!m) return 'opus-5-5.md';
+    if (!m) return NEWEST;
     if (m.includes('fable')) return 'fable.md';
-    if (m.includes('opus-5-5')) return 'opus-5-5.md';
-    if (m.includes('opus-5')) return 'opus-5.md';
-    return 'opus.md';
+    if (!m.includes('opus-5')) return 'opus.md';
+    const minor = /opus-5-(\d{1,2})(?!\d)/.exec(m);
+    if (!minor || Number(minor[1]) < 5) return 'opus-5.md';
+    return Number(minor[1]) === 5 ? 'opus-5-5.md' : NEWEST;
 }
 
 function readText(file) {

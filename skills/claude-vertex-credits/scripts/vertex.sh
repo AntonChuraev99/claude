@@ -6,8 +6,10 @@
 set -euo pipefail
 
 # Model IDs on Vertex (global endpoint). Update here when new models ship.
+# Opus stays on 5.5: claude-opus-5-6 answers 403 on Vertex until the project shares
+# prompts and responses with Anthropic (SKILL.md, section 3).
 OPUS_ID="claude-opus-5-5"
-SONNET_ID="claude-sonnet-5-5"
+SONNET_ID="claude-sonnet-5-6"
 HAIKU_ID="claude-haiku-5-5"
 REGION="global"
 ANTHROPIC_VERSION="vertex-2023-10-16"

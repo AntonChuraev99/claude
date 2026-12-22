@@ -59,16 +59,23 @@ bash ~/.claude/skills/claude-vertex-credits/scripts/vertex.sh <команда> [
 
 ## 3. Модели и цена
 
-`setup` закрепляет `claude-opus-5-5`, `claude-sonnet-5-5`, `claude-haiku-5-5` на
+`setup` закрепляет `claude-opus-5-5`, `claude-sonnet-5-6`, `claude-haiku-5-5` на
 endpoint `global` и ставит основной моделью Sonnet. Без закрепления Claude Code
 на Vertex берёт Opus, а это самая дорогая модель. `setup --model opus` ставит
 Opus основной; внутри сессии модель меняет `/model`. Субагенты с
 `model: opus` во frontmatter идут в Opus и на Vertex, мимо основной модели.
 
+Opus закреплён на 5.5 намеренно. `claude-opus-5-6` на Vertex отвечает 403
+`requires data sharing`, пока проект не включит передачу промптов и ответов
+этой модели в Anthropic. Включает её только пользователь, по
+[инструкции Anthropic](https://platform.claude.com/docs/en/build-with-claude/claude-models-on-google-cloud/google-managed#data-sharing).
+После этого поменяй `OPUS_ID` в `vertex.sh` и повтори `setup` (проверено
+2026-12-22).
+
 | Модель | Input | Cache read | Output |
 |---|---|---|---|
 | Opus 5.5 | $4 | $0.20 | $20 |
-| Sonnet 5.5 | $2 | $0.10 | $10 |
+| Sonnet 5.6 | $2 | $0.10 | $10 |
 | Haiku 5.5 | $0.10 | $0.01 | $0.50 |
 
 Цены за 1M токенов, по странице цен Anthropic на 2026-11-20. Региональные

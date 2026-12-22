@@ -5,10 +5,11 @@
 // cache are redirected (CLAUDE_MODEL_OVERLAY_DIR / CLAUDE_MODEL_OVERLAY_STATE), so the suite
 // never touches the real ~/.claude/model-overlays or the profile cache.
 //
-// Contract: fable* -> fable.md ; *opus-5-5* -> opus-5-5.md ; *opus-5* -> opus-5.md ; any other
-// known id (opus 4.x, sonnet, haiku) -> opus.md. A present model id is cached; absent / empty /
-// malformed model -> the cached id (SessionStart on /clear carries no model), no cache ->
-// opus-5-5.md (newest). Any missing overlay file -> opus.md; opus.md missing -> silent.
+// Contract: fable* -> fable.md ; opus-5-6 and newer 5.x -> opus-5-6.md (newest) ; opus-5-5 ->
+// opus-5-5.md ; opus-5 (also dated) -> opus-5.md ; any other known id (opus 4.x, sonnet, haiku)
+// -> opus.md. A present model id is cached; absent / empty / malformed model -> the cached id
+// (SessionStart on /clear carries no model), no cache -> opus-5-6.md (newest).
+// Any missing overlay file -> opus.md; opus.md missing -> silent.
 // Run: node hooks/model-overlay.tests.js
 
 'use strict';
@@ -35,6 +36,7 @@ put('opus.md', 'OPUS_SENTINEL');
 put('fable.md', 'FABLE_SENTINEL');
 put('opus-5.md', 'OPUS5_SENTINEL');
 put('opus-5-5.md', 'OPUS55_SENTINEL');
+put('opus-5-6.md', 'OPUS56_SENTINEL');
 const stateDir = path.join(fx, 'state');
 const state = path.join(stateDir, 'last-model.txt');
 
@@ -61,6 +63,10 @@ eq('OPUS5_SENTINEL', ctx('{"model":"claude-opus-5"}'), 'opus 5 id -> opus-5.md')
 eq('OPUS5_SENTINEL', ctx('{"model":"claude-opus-5[1m]"}'), 'opus 5 [1m] id -> opus-5.md');
 eq('OPUS55_SENTINEL', ctx('{"model":"claude-opus-5-5"}'), 'opus 5.5 id -> opus-5-5.md');
 eq('OPUS55_SENTINEL', ctx('{"model":"claude-opus-5-5[1m]"}'), 'opus 5.5 [1m] id -> opus-5-5.md (not opus-5.md)');
+eq('OPUS56_SENTINEL', ctx('{"model":"claude-opus-5-6"}'), 'opus 5.6 id -> opus-5-6.md (not opus-5.md)');
+eq('OPUS56_SENTINEL', ctx('{"model":"claude-opus-5-6[1m]"}'), 'opus 5.6 [1m] id -> opus-5-6.md');
+eq('OPUS56_SENTINEL', ctx('{"model":"claude-opus-5-7"}'), 'opus 5.x newer than any overlay -> newest, not opus-5.md');
+eq('OPUS5_SENTINEL', ctx('{"model":"claude-opus-5-20260724"}'), 'dated opus 5 id -> opus-5.md (the date is not a minor version)');
 
 // regression: 4.x ids must NOT be swallowed by the *opus-5* pattern
 eq('OPUS_SENTINEL', ctx('{"model":"claude-opus-4-5"}'), 'opus 4.5 -> opus.md (not opus-5.md)');
@@ -70,10 +76,10 @@ eq('OPUS_SENTINEL', ctx('{"model":"claude-opus-4-5-20251101"}'), 'opus 4.5 dated
 eq('OPUS_SENTINEL', ctx('{"model":"claude-sonnet-5"}'), 'sonnet -> opus.md');
 eq('OPUS_SENTINEL', ctx('{"model":"claude-haiku-4-5"}'), 'haiku -> opus.md');
 
-// absent / empty / null model, no cache -> newest overlay (opus-5-5.md)
-eq('OPUS55_SENTINEL', ctx('{"source":"clear"}'), 'no model, no cache -> opus-5-5.md');
-eq('OPUS55_SENTINEL', ctx('{"model":""}'), 'empty model, no cache -> opus-5-5.md');
-eq('OPUS55_SENTINEL', ctx('{"model":null}'), 'null model, no cache -> opus-5-5.md');
+// absent / empty / null model, no cache -> newest overlay (opus-5-6.md)
+eq('OPUS56_SENTINEL', ctx('{"source":"clear"}'), 'no model, no cache -> opus-5-6.md');
+eq('OPUS56_SENTINEL', ctx('{"model":""}'), 'empty model, no cache -> opus-5-6.md');
+eq('OPUS56_SENTINEL', ctx('{"model":null}'), 'null model, no cache -> opus-5-6.md');
 
 // cache: present model is remembered and reused when a later payload has none (/clear, /compact)
 invoke('{"model":"claude-opus-4-8"}');
@@ -89,8 +95,8 @@ eq('FABLE_SENTINEL', ctx('{"model":"US.ANTHROPIC.CLAUDE-FABLE-5-V1"}'), 'bedrock
 eq('OPUS5_SENTINEL', ctx('{"model":"US.ANTHROPIC.CLAUDE-OPUS-5"}'), 'bedrock opus 5 arn (uppercase) -> opus-5.md');
 
 // error: malformed / empty stdin -> treated as absent model, never crash
-eq('OPUS55_SENTINEL', ctx('not json at all'), 'malformed stdin, no cache -> opus-5-5.md');
-eq('OPUS55_SENTINEL', ctx(''), 'empty stdin, no cache -> opus-5-5.md');
+eq('OPUS56_SENTINEL', ctx('not json at all'), 'malformed stdin, no cache -> opus-5-6.md');
+eq('OPUS56_SENTINEL', ctx(''), 'empty stdin, no cache -> opus-5-6.md');
 
 // output shape
 eq('SessionStart', (out('{"model":"claude-opus-4-8"}') || {}).hookEventName, 'output hookEventName = SessionStart');
@@ -103,6 +109,7 @@ eq('PostModelSwitch', sw && sw.hookEventName, 'switch output hookEventName = Pos
 eq('FABLE_SENTINEL', ctx('{"source":"clear"}', true), 'after switch to fable, /clear reuses fable (cache updated)');
 eq('', invoke('{"hook_event_name":"PostModelSwitch","from_model":"claude-opus-5-5","to_model":"claude-opus-5-5[1m]","source":"command"}'), 'switch within one overlay family -> silent');
 eq('OPUS55_SENTINEL', ctx('{"source":"clear"}', true), 'silent switch still updates the cache');
+eq('OPUS56_SENTINEL', ctx('{"hook_event_name":"PostModelSwitch","from_model":"claude-opus-5-5","to_model":"claude-opus-5-6","source":"command"}'), 'switch opus-5-5 -> opus-5-6: opus-5-6.md injected');
 invoke('{"model":"claude-opus-5-5"}');
 eq('', invoke('{"hook_event_name":"PostModelSwitch","from_model":"claude-opus-5-5"}', true), 'switch payload without to_model -> silent');
 
@@ -134,7 +141,8 @@ fs.unlinkSync(path.join(fx, 'opus-5.md'));
 eq('OPUS_SENTINEL', ctx('{"model":"claude-opus-5"}'), 'opus-5.md missing -> opus.md (fallback)');
 fs.unlinkSync(path.join(fx, 'opus-5-5.md'));
 eq('OPUS_SENTINEL', ctx('{"model":"claude-opus-5-5"}'), 'opus-5-5.md missing -> opus.md (fallback)');
-eq('OPUS_SENTINEL', ctx('{"source":"clear"}'), 'no model + opus-5-5.md missing -> opus.md');
+fs.unlinkSync(path.join(fx, 'opus-5-6.md'));
+eq('OPUS_SENTINEL', ctx('{"source":"clear"}'), 'no model + opus-5-6.md missing -> opus.md');
 
 // fallback: opus.md (the fallback itself) also gone -> empty stdout (never crash)
 fs.unlinkSync(path.join(fx, 'opus.md'));

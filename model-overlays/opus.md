@@ -1,6 +1,6 @@
 <!-- Injected by hooks/model-overlay.js as SessionStart additionalContext when the active
      model is Opus 4.x — AND as the fallback for any model without its own overlay
-     (Sonnet, Haiku, unknown ids). An absent model goes to opus-5-5.md (cache, then newest).
+     (Sonnet, Haiku, unknown ids). An absent model goes to opus-5-6.md (cache, then newest).
      Opus 5 has its own overlay (opus-5.md): несколько правил там инвертированы.
      Model-neutral policy stays in the global CLAUDE.md; this file holds ONLY the
      Opus-4.8 behavioral calibration. -->
