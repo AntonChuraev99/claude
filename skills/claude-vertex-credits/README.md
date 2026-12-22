@@ -79,7 +79,7 @@ credit → pick the billing account.
     "CLOUD_ML_REGION": "global",
     "ANTHROPIC_VERTEX_PROJECT_ID": "my-claude-vertex",
     "ANTHROPIC_DEFAULT_OPUS_MODEL": "claude-opus-5-5",
-    "ANTHROPIC_DEFAULT_SONNET_MODEL": "claude-sonnet-5-5",
+    "ANTHROPIC_DEFAULT_SONNET_MODEL": "claude-sonnet-5-6",
     "ANTHROPIC_DEFAULT_HAIKU_MODEL": "claude-haiku-5-5"
   }
 }
@@ -87,6 +87,10 @@ credit → pick the billing account.
 
 Sonnet is the default model to stretch the credits: without a pin Claude Code
 on Vertex uses Opus. Use `setup --model opus` or `/model` inside the session.
+
+Opus is pinned to 5.5 on purpose: on Vertex, Opus 5.6 returns a 403 until you
+[share your prompts and responses with Anthropic](https://platform.claude.com/docs/en/build-with-claude/claude-models-on-google-cloud/google-managed#data-sharing).
+If you turn that on, change `OPUS_ID` in `vertex.sh` and run `setup` again.
 
 ## Limits
 
