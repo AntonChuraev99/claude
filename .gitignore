@@ -179,6 +179,8 @@ lib/__pycache__/
 !/skills/claude-vertex-credits/**
 !/skills/duet-link/
 !/skills/duet-link/**
+!/skills/telegram-read/
+!/skills/telegram-read/**
 
 # --- 11a. Process skills (kept after the 2026-08-03 revision) ----------------
 !/skills/claude-profiles/
@@ -205,6 +207,7 @@ lib/__pycache__/
 /skills/task-gate/scripts/__pycache__/
 /skills/harness-doctor/scripts/__pycache__/
 /skills/gemini-generate/**/__pycache__/
+/skills/telegram-read/**/__pycache__/
 
 # --- 13. Belt-and-suspenders: hard-deny known sensitive files ----------------
 #  (already ignored by `*`, repeated here so a careless `!` rule above can
@@ -213,6 +216,9 @@ lib/__pycache__/
 .claude.json
 settings.json
 settings.local.json
+#  A Telethon session file is a full login to the account.
+*.session
+*.session-journal
 config/*.local.md
 config/*.local.json
 *.log
