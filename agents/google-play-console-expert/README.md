@@ -153,6 +153,25 @@ python scripts/play_stats.py --package com.example.app --report reviews-api --to
 (сравнение с пирами), последние 3-7 дней до выгрузки. У мелких приложений Play сворачивает
 страны и поисковые запросы в `Other`.
 
+### Оценки и отзывы
+
+```bash
+python scripts/play_stats.py --package com.example.app --bucket pubsite_prod_<id> \
+  --report reviews --months 36 --top 1000
+python scripts/play_stats.py --package com.example.app --bucket pubsite_prod_<id> \
+  --report ratings --dimension overview --months 36 --daily --top 1000
+```
+
+- `reviews_<package>_YYYYMM.csv` содержит и оценки без текста: `Star Rating` заполнен, `Review Text` пуст.
+- Файл создаётся только за месяц, в котором были записи. Дефолтные `--months 2` историю не покажут.
+- `reviews.list` отдаёт отзывы, созданные или изменённые за последние 7 дней
+  (developers.google.com/android-publisher/reply-to-reviews). Пустой ответ об истории не говорит.
+- Записей в CSV бывает больше, чем оценок в Console. Учтённые совпали с днями, где
+  `Daily Average Rating` не равен нулю (сверено 2026-12-23 на одном приложении с единицами оценок;
+  причина расхождения неизвестна). День с несколькими оценками выглядит как один.
+- Точное число — только в Console: «Мониторинг и улучшение» → «Оценки и отзывы» → «Оценки», поле
+  «Пользователи». Там же CSV по дням за всё время.
+
 ## GCS-экспорт (месячные CSV, второй путь к статистике)
 
 Play Console сам складывает отчёты в бакет `pubsite_prod_<devId>` или `pubsite_prod_rev_<id>`

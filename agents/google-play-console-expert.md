@@ -65,13 +65,13 @@ color: green
    | Данные | Источник |
    |---|---|
    | установки, удаления, активные устройства — по стране, версии, устройству, языку, ОС | GCS `stats/installs/` → `--report installs` |
-   | рейтинг: средний за день и общий | GCS `stats/ratings/` → `--report ratings` |
+   | рейтинг: средний за день и общий | GCS `stats/ratings/` → `--report ratings --daily`; `0.0` за день — учтённых оценок не было |
    | посетители листинга, acquisitions, CVR, источник трафика, UTM, поисковые запросы | GCS `stats/store_performance/` → `--report acquisition --dimension country\|traffic_source` |
    | подписки: новые, отменённые, активные по стране | GCS `financial-stats/subscriptions/` → `--report subscriptions` |
-   | отзывы: история / свежие с текстом | GCS `reviews/` → `--report reviews`; API → `--report reviews-api` |
+   | отзывы и даты оценок, в том числе без текста | GCS `reviews/` за всю историю → `--report reviews --months 36 --top 1000`; API → `--report reviews-api`, только последние 7 дней |
    | crash/ANR rate, error issues | Reporting API → `play_vitals.py` |
    | выручка, продажи | GCS `earnings/`, `sales/` (zip) → `gcloud storage cp`, нужен доступ к финансам |
-   | нет в API: Policy center, App content, детали listing experiments, Store analysis (пиры), последние 3-7 дней до выгрузки, поисковые запросы мелкого приложения (Play сворачивает их в `Other`) | Play Console UI — возвращаешь главному `STATUS: NEEDS_INPUT` с разделом консоли |
+   | нет в API: точное число оценок (Оценки и отзывы → Оценки), Policy center, App content, детали listing experiments, Store analysis (пиры), последние 3-7 дней до выгрузки, поисковые запросы мелкого приложения (Play сворачивает их в `Other`) | Play Console UI — возвращаешь главному `STATUS: NEEDS_INPUT` с разделом консоли |
 6. **Проектный setup:** скопировать скрипт и `requirements.txt` в `ci/play/`, собрать job из шаблона, перечислить CI-переменные, ручные шаги SA собрать отдельным блоком главному.
 7. **Новое поведение API или pitfall** — записать в `agent-memory/google-play-console-expert/` и добавить строку в `MEMORY.md`.
 
@@ -90,6 +90,6 @@ color: green
 
 **Публикация:** чистый `--dry-run` до реального запуска; после commit edit'а в Play API — read-back состояния трека через API (versionCode, status, userFraction) и показ его в отчёте. «Скрипт отработал без исключения» доказательством не считается.
 
-**Статистика:** freshness метрик показан рядом с цифрами; дни, по которым данных ещё нет, помечены, а не поданы нулями. У низкого объёма rate округляется к нулю — сверять с абсолютными report counts. Данные стора: последняя дата в CSV названа рядом с цифрами; нет файла за текущий месяц — это лаг выгрузки, а не ноль.
+**Статистика:** freshness метрик показан рядом с цифрами; дни, по которым данных ещё нет, помечены, а не поданы нулями. У низкого объёма rate округляется к нулю — сверять с абсолютными report counts. Данные стора: последняя дата в CSV названа рядом с цифрами; нет файла за текущий месяц — это лаг выгрузки, а не ноль. Исключение — `reviews/`: прошедший месяц без файла значит, что записей не было; текущий сверь с `ratings --daily` и `reviews-api`. «Отзывов нет» пиши только после выгрузки всей истории.
 
 **Setup:** `--dry-run` скопированного скрипта именно из `ci/play/` проекта, а не из `~/.claude` — иначе доказан только эталонный путь, а не CI-путь.
