@@ -23,7 +23,7 @@ target_date: none
 - `skills/telegram-read/SKILL.md` — проверка входа, вход руками пользователя, чтение по запросу, правила для прочитанного.
 - `skills/telegram-read/scripts/tg.py` — `login`, `status`, `read`, `search`, `dialogs`, `logout` на Telethon 1.46.0.
 - `skills/telegram-read/scripts/tg.py.lock` — версии и хеши всех зависимостей: они выполняются в процессе с ключом сессии.
-- `skills/telegram-read/tests/test_tg.py` — 32 теста без сети.
+- `skills/telegram-read/tests/test_tg.py` — тесты без сети.
 - `.gitignore` — скилл добавлен, `*.session` запрещён явно.
 
 ## Риск

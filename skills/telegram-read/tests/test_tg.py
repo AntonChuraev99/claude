@@ -349,6 +349,72 @@ class LogoutTest(unittest.TestCase):
         self.assertEqual(self.logout(call_error=error)[:2], (5, True))
 
 
+class PasswordTest(unittest.TestCase):
+    class Client:
+        """sign_in as in Telethon 1.46.0: an empty password falls through to ValueError."""
+
+        def __init__(self, error=None):
+            self.error, self.passwords = error, []
+
+        async def sign_in(self, password):
+            self.passwords.append(password)
+            if not password:
+                raise ValueError("You must provide a phone and a code the first time")
+            if self.error:
+                raise self.error
+
+    def sign_in(self, typed, client):
+        events, out = [], io.StringIO()
+        answers = iter(typed)
+
+        def prompt(text):
+            events.append("prompt")
+            answer = next(answers)
+            if isinstance(answer, BaseException):
+                raise answer
+            return answer
+
+        with mock.patch.object(tg.getpass, "getpass", prompt), \
+                mock.patch.object(tg, "drain_console_input", lambda: events.append("drain"),
+                                  create=True), \
+                contextlib.redirect_stdout(out):
+            asyncio.run(tg.password_sign_in(client))
+        return events, out.getvalue()
+
+    def test_empty_password_is_asked_again(self):
+        client = self.Client()
+        events, out = self.sign_in(["", "right"], client)
+        self.assertEqual(client.passwords, ["right"])
+        self.assertEqual(events, ["drain", "prompt", "drain", "prompt"])
+        self.assertIn("empty", out)
+
+    def test_empty_input_does_not_use_up_attempts(self):
+        client = self.Client(error=errors.PasswordHashInvalidError(request=None))
+        with self.assertRaises(tg.Failure) as raised:
+            self.sign_in(["", "a", "", "b", "c"], client)
+        self.assertEqual((raised.exception.code, client.passwords), (4, ["a", "b", "c"]))
+
+    def test_only_empty_input_ends(self):
+        client = self.Client()
+        with self.assertRaises(tg.Failure) as raised:
+            self.sign_in([""] * 100, client)
+        self.assertEqual((raised.exception.code, client.passwords), (4, []))
+
+    def test_rejected_parameters_are_reported_without_secrets(self):
+        client = self.Client(error=ValueError("bad g_b PASSWORDSECRET"))
+        with self.assertRaises(tg.Failure) as raised:
+            self.sign_in(["PASSWORDSECRET"], client)
+        self.assertEqual(raised.exception.code, 5)
+        self.assertIn("password parameters", str(raised.exception))
+        self.assertNotIn("PASSWORDSECRET", str(raised.exception))
+        self.assertNotIn("bad g_b", str(raised.exception))
+
+    def test_interrupt_is_not_swallowed(self):
+        for error in (KeyboardInterrupt(), EOFError()):
+            with self.assertRaises(type(error)):
+                self.sign_in([error], self.Client())
+
+
 class LoginAndStoreTest(unittest.TestCase):
     def test_login_without_console(self):
         vault = mock.Mock()

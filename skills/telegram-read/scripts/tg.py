@@ -46,6 +46,7 @@ ENTRY = "session"
 SERVICE_CHAT_ID = 777000  # Telegram's own chat: it receives login codes
 QR_ATTEMPTS = 5
 PASSWORD_ATTEMPTS = 3
+EMPTY_PASSWORD_LIMIT = 5  # empty answers do not use up attempts
 RUN_HINT = "uv run --script skills/telegram-read/scripts/tg.py"
 
 READ_REQUESTS = frozenset({
@@ -395,13 +396,37 @@ async def qr_sign_in(client):
     raise Failure("the QR code was not scanned in time; run login again", 4)
 
 
+def drain_console_input():
+    """Drop keys pressed earlier: an Enter hit while the QR code was on screen
+    would otherwise answer the password prompt with an empty string."""
+    if os.name != "nt":
+        return
+    import msvcrt
+
+    while msvcrt.kbhit():
+        msvcrt.getwch()
+
+
 async def password_sign_in(client):
-    for _ in range(PASSWORD_ATTEMPTS):
+    attempts = empty = 0
+    while attempts < PASSWORD_ATTEMPTS and empty < EMPTY_PASSWORD_LIMIT:
+        drain_console_input()
+        password = getpass.getpass("Two-step verification password (typing is not shown): ")
+        if not password:
+            empty += 1  # sign_in("") raises ValueError in Telethon
+            print("The password is empty: type it and press Enter.")
+            continue
+        attempts += 1
         try:
-            await client.sign_in(password=getpass.getpass("Two-step verification password: "))
+            await client.sign_in(password=password)
             return
         except errors.PasswordHashInvalidError:
             print("Wrong password.")
+        except ValueError:
+            # Raised by the SRP parameter checks, and also by Telethon when
+            # it runs out of retries on a server error.
+            raise Failure("Telethon could not use the password parameters from Telegram, "
+                          "or Telegram kept failing; run login again later", 5) from None
     raise Failure("two-step verification failed", 4)
 
 
