@@ -5,7 +5,7 @@ status: applied
 goal: Проверка экранов и навигации не требует эмулятора и занимает меньше памяти
 metric: доля проверок /mcp-mobile-test, прошедших в apksim без эмулятора; занятая память при проверке
 baseline_date: 2026-12-23
-target_date: 2027-01-13
+target_date: 2027-01-06
 ---
 
 # Скилл apksim для проверок без эмулятора
@@ -30,7 +30,11 @@ target_date: 2027-01-13
 - `skills/apksim/` — скилл, скрипт `start` / `status` / `stop` и тесты без сети.
 - `commands/mcp-mobile-test.md` — выбор между apksim, телефоном и эмулятором.
 - `agents/mobile-tester.md`, `references/android-device-flows.md` — отличия apksim от эмулятора.
+- `commands/install-device.md`, `skills/task-gate/references/artifact-handoff.md` — симулятор не считается телефоном, кадры без телефона берутся из apksim.
 - `.gitignore` — скилл добавлен.
+
+## Target
+К 2027-01-06: не меньше половины проверок `/mcp-mobile-test` проходит в apksim, и не больше одной из пяти приходится повторять на телефоне или эмуляторе из-за симулятора. Повторов больше — правило выбора сузить или откатить.
 
 ## Риск
 - apksim — не Android целиком, его ошибка похожа на баг приложения. Поэтому баг, найденный только в apksim, повторяется на телефоне или эмуляторе до фикса.

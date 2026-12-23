@@ -12,6 +12,7 @@ import json
 import os
 import re
 import shutil
+import socket
 import subprocess
 import sys
 import time
@@ -46,13 +47,6 @@ def wsl_path(path):
     return "/".join(["/mnt", p.drive[0].lower(), *p.parts[1:]])
 
 
-def free_port(used):
-    for port in PORTS:
-        if port not in used:
-            return port
-    raise Failure(f"заняты все порты {PORTS.start}-{PORTS.stop - 1}: останови лишнее — apksim.py stop --all")
-
-
 def serial(port):
     return f"127.0.0.1:{port}"
 
@@ -65,12 +59,13 @@ def port_of(value):
 
 
 def parse_ps(text):
-    """`docker ps` lines '<id> <port> <apk name>' -> list of dicts"""
+    """`docker ps` lines '<id> <port> <until> <state> <apk name>' -> list of dicts"""
     rows = []
     for line in text.splitlines():
-        parts = line.strip().split(" ", 2)
-        if len(parts) == 3 and parts[1].isdigit():
-            rows.append({"id": parts[0], "port": int(parts[1]), "apk": parts[2]})
+        parts = line.strip().split(" ", 4)
+        if len(parts) == 5 and parts[1].isdigit() and parts[2].isdigit():
+            rows.append({"id": parts[0], "port": int(parts[1]), "until": int(parts[2]),
+                         "running": parts[3] == "running", "apk": parts[4]})
     return rows
 
 
@@ -80,14 +75,29 @@ def stale_serials(adb_devices):
     return [serial(int(p)) for p in found if int(p) in PORTS]
 
 
-def docker_run_args(apk, port, fresh, extra):
+def name_taken(stderr):
+    return "is already in use by container" in stderr
+
+
+def port_taken(stderr):
+    return "port is already allocated" in stderr or "address already in use" in stderr
+
+
+def expired(rows, now):
+    """stopped containers past their time limit: their keeper died together with WSL"""
+    return [r["id"] for r in rows if not r["running"] and r["until"] < now]
+
+
+def docker_create_args(apk, port, fresh, extra, until):
     return [
-        "docker", "run", "-d", "--init",
+        # the name reserves the port: docker refuses the second one, whoever asks first
+        "docker", "create", "--init", "--name", f"apksim-{port}",
+        "--label", f"{LABEL}.until={until}",
         "--label", f"{LABEL}.port={port}", "--label", f"{LABEL}.apk={PureWindowsPath(apk).name}",
         # loopback only: adb has no password
         "-p", f"127.0.0.1:{port}:{port}",
         "-v", f"{CACHE_VOLUME}:{CACHE_DIR}",
-        "--mount", f"type=bind,source={wsl_path(apk)},target=/work/app.apk,readonly",
+        "-v", f"{wsl_path(apk)}:/work/app.apk:ro",
         IMAGE, "--headless", "--adb", str(port),
         # without it adb listens inside the container only and the published port stays "offline" (checked)
         "--control-bind", "0.0.0.0",
@@ -96,10 +106,14 @@ def docker_run_args(apk, port, fresh, extra):
 
 
 def keeper_script(container, minutes):
-    """Holds WSL awake while the container lives and removes it after the time limit."""
+    """Holds WSL awake until `stop` removes the container, and removes it itself after the time limit.
+
+    A crashed app is left in place: its logs are the evidence.
+    """
     return (
         f"sleep 30; sync; echo 3 > /proc/sys/vm/drop_caches; "
-        f"timeout {minutes * 60} docker wait {container}; docker rm -f {container}"
+        f"timeout {minutes * 60} sh -c 'while docker inspect {container} >/dev/null 2>&1; do sleep 10; done'; "
+        f"docker rm -f {container}"
     )
 
 
@@ -139,9 +153,47 @@ def adb(*args, timeout=20):
     return run([exe, *args], timeout)
 
 
+def disconnect(port):
+    """best effort: a hung adb must not stop the cleanup that returns the memory"""
+    try:
+        adb("disconnect", serial(port))
+    except (Failure, subprocess.TimeoutExpired) as e:
+        print(f"apksim: adb disconnect {serial(port)} не прошёл: {e}", file=sys.stderr)
+
+
 def forget_stale():
     for s in stale_serials(adb("devices").stdout):
-        adb("disconnect", s)
+        disconnect(port_of(s))
+
+
+def windows_port_free(port):
+    with socket.socket() as s:
+        try:
+            s.bind(("127.0.0.1", port))
+        except OSError:
+            return False
+    return True
+
+
+def launch(apk, args):
+    """-> (port, container id). Takes the first port nobody holds, neither in Docker nor in Windows."""
+    until = int(time.time()) + args.minutes * 60
+    for port in PORTS:
+        if not windows_port_free(port):
+            continue
+        r = wsl(*docker_create_args(apk, port, args.fresh, args.extra, until), check=False)
+        if r.returncode != 0:
+            if name_taken(r.stderr):
+                continue
+            raise Failure(r.stderr.strip())
+        container = r.stdout.strip()
+        r = wsl("docker", "start", container, check=False)
+        if r.returncode == 0:
+            return port, container
+        wsl("docker", "rm", "-f", container, check=False)
+        if not port_taken(r.stderr):
+            raise Failure(r.stderr.strip())
+    raise Failure(f"заняты все порты {PORTS.start}-{PORTS.stop - 1}: посмотри apksim.py status")
 
 
 def check_setup():
@@ -160,7 +212,8 @@ def check_setup():
 
 
 def instances():
-    fmt = f'{{{{.ID}}}} {{{{.Label "{LABEL}.port"}}}} {{{{.Label "{LABEL}.apk"}}}}'
+    label = lambda key: f'{{{{.Label "{LABEL}.{key}"}}}}'  # noqa: E731
+    fmt = f"{{{{.ID}}}} {label('port')} {label('until')} {{{{.State}}}} {label('apk')}"
     return parse_ps(wsl("docker", "ps", "-a", "--filter", f"label={LABEL}.port", "--format", fmt).stdout)
 
 
@@ -193,8 +246,9 @@ def start(args):
         raise Failure(f"файл не найден: {apk}")
     check_setup()
     forget_stale()
-    port = free_port({i["port"] for i in instances()})
-    container = wsl(*docker_run_args(str(apk), port, args.fresh, args.extra)).stdout.strip()
+    for container in expired(instances(), time.time()):
+        wsl("docker", "rm", "-f", container, check=False)
+    port, container = launch(str(apk), args)
     try:
         spawn_hidden(["wsl.exe", "-d", DISTRO, "-u", "root", "--exec", "sh", "-c",
                       keeper_script(container, args.minutes)])
@@ -205,8 +259,8 @@ def start(args):
         # Linux keeps the APK and the translated classes in its file cache; without this WSL holds about 1 GB more
         wsl("sh", "-c", "sync; echo 3 > /proc/sys/vm/drop_caches")
     except BaseException:
-        adb("disconnect", serial(port))
         wsl("docker", "rm", "-f", container, check=False)
+        disconnect(port)
         raise
     print(json.dumps({"serial": serial(port), "apk": str(apk), "first_frame_ms": frame,
                       "auto_stop_minutes": args.minutes}, ensure_ascii=False))
@@ -224,21 +278,23 @@ def status(_args):
     used = wsl("docker", "stats", "--no-stream", "--format", "{{.ID}} {{.MemUsage}}").stdout
     memory = dict(line.split(" ", 1) for line in used.splitlines() if " " in line)
     for i in rows:
-        print(f"{serial(i['port'])}  {i['apk']}  {memory.get(i['id'], 'остановлен')}")
+        print(f"{serial(i['port'])}  {i['apk']}  "
+              f"{memory.get(i['id'], '?') if i['running'] else 'приложение завершилось, лог: docker logs ' + i['id']}")
 
 
 def stop(args):
     if not args.serial and not args.all:
         raise Failure("укажи serial или --all: рядом может работать другая сессия")
     if not wsl_running():
+        forget_stale()
         print("apksim не запущен, WSL выключена")
         return
     rows = [i for i in instances() if args.all or i["port"] == port_of(args.serial)]
     if not rows:
         raise Failure(f"нет запущенного {args.serial or 'apksim'}")
     for i in rows:
-        adb("disconnect", serial(i["port"]))
         wsl("docker", "rm", "-f", i["id"])
+        disconnect(i["port"])
         print(f"остановлен {serial(i['port'])}  {i['apk']}")
     # WSL is not shut down by force: once nothing uses it, it stops by itself and returns the memory
 
@@ -263,6 +319,8 @@ def parse_args(argv):
     p.set_defaults(func=stop)
     args = parser.parse_args(argv)
     args.extra = extra
+    if args.command == "start" and args.minutes < 1:
+        parser.error("--minutes: нужно число от 1")  # `timeout 0` would mean no limit at all
     return args
 
 
