@@ -181,6 +181,8 @@ lib/__pycache__/
 !/skills/duet-link/**
 !/skills/telegram-read/
 !/skills/telegram-read/**
+!/skills/apksim/
+!/skills/apksim/**
 
 # --- 11a. Process skills (kept after the 2026-08-03 revision) ----------------
 !/skills/claude-profiles/
@@ -208,6 +210,7 @@ lib/__pycache__/
 /skills/harness-doctor/scripts/__pycache__/
 /skills/gemini-generate/**/__pycache__/
 /skills/telegram-read/**/__pycache__/
+/skills/apksim/**/__pycache__/
 
 # --- 13. Belt-and-suspenders: hard-deny known sensitive files ----------------
 #  (already ignored by `*`, repeated here so a careless `!` rule above can

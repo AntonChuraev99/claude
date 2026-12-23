@@ -56,7 +56,7 @@ adb devices -l
 
 **Парсинг.** Игнорировать первую строку `List of devices attached` и пустые строки. Каждая валидная строка — `<serial>  <state>  [product:... model:... device:... transport_id:...]`.
 
-**Физическое устройство** = `state == "device"` И **serial НЕ начинается с `emulator-`**.
+**Физическое устройство** = `state == "device"` И **serial НЕ начинается с `emulator-` и НЕ вида `127.0.0.1:56NN`** (это симулятор из скилла `apksim`).
 
 Случаи:
 

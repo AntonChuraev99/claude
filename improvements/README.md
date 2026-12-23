@@ -74,6 +74,7 @@ target_date: YYYY-MM-DD | none  # когда replay-аудит; none — у пр
 
 | дата | slug | status | target_date | replay_status |
 |---|---|---|---|---|
+| 2026-12-23 | [apksim-light-checks](2026-12-23-apksim-light-checks.md) | applied | 2027-01-06 | pending |
 | 2026-12-23 | [telegram-read](2026-12-23-telegram-read.md) | applied | none | n/a |
 | 2026-12-23 | [play-ratings-reviews-history](2026-12-23-play-ratings-reviews-history.md) | applied | none | n/a |
 | 2026-12-22 | [opus-5-6-overlay](2026-12-22-opus-5-6-overlay.md) | applied | 2027-01-05 | pending |

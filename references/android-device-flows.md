@@ -72,6 +72,23 @@ setContent { // источник: developer.android.com/reference/kotlin/android
 
 Проверка связки на устройстве: `android layout --flat` — у узла с тегом поле `"resource-id":"checkout_pay_button"`, селектор `id=checkout_pay_button` нажимает его. Форма значения `resource-id` для Compose-тега не проверялась (не проверено — пробы шли на системных View); селектор `id=` ищет подстроку и сработает при любой форме.
 
+## apksim
+
+Serial вида `127.0.0.1:56NN` — APK в симуляторе `apksim` (скилл `apksim`), а не в эмуляторе. `android layout`, `android input` (и кириллица), снимок экрана, `logcat`, `dumpsys package` работают так же (проверено 2026-12-23).
+
+- `am force-stop` и `pm clear` ничего не делают, но возвращают код 0. `launch` из шаблона только показывает уже открытое приложение. Поэтому перед каждым прогоном device-flow скрипта, в том числе «с нуля», перезапусти приложение и возьми `serial` из ответа — он может смениться:
+
+  ```bash
+  python ~/.claude/skills/apksim/scripts/apksim.py stop <serial>
+  python ~/.claude/skills/apksim/scripts/apksim.py start <путь к APK из брифа> --fresh
+  ```
+
+  Без `--fresh` приложение откроется с прежними данными: так делай, если flow требует выполненного входа.
+- Приложение упало → устройство пропадает из `adb`, а лог остаётся до `stop`: `apksim.py status` печатает команду с id контейнера, запускай её через `wsl -d Ubuntu -u root --`.
+- Нет Google Play Services, WebView и микрофона, камера ненастоящая (источник: README и docs github.com/aglose/apksim). Шаг упёрся в них → это граница инструмента, а не баг приложения: `STATUS: BLOCKED` со строкой «нужен телефон или эмулятор».
+- Баг, найденный только здесь, помечай «повторить на телефоне или эмуляторе».
+- В `last-green` пиши `apksim · дата · versionName`: прогон доказывает работу в симуляторе, а не на устройстве.
+
 ## Где дерева нет
 
 WebView без accessibility, Canvas, игры, карты, нативный диалог оплаты с картинками вместо текста. Порядок:
