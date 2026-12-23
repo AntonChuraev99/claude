@@ -7,6 +7,7 @@ Run:
 import asyncio
 import contextlib
 import datetime as dt
+import gc
 import io
 import json
 import sys
@@ -413,6 +414,185 @@ class PasswordTest(unittest.TestCase):
         for error in (KeyboardInterrupt(), EOFError()):
             with self.assertRaises(type(error)):
                 self.sign_in([error], self.Client())
+
+
+class DamagedEntryTest(unittest.TestCase):
+    def test_logout_removes_a_damaged_entry(self):
+        vault = FakeVault()
+        vault.set_password(tg.SERVICE, tg.ENTRY, "SESSIONSECRET not json")
+        code, out, err = run_main(["logout"], vault=vault)
+        self.assertEqual((code, vault.data), (0, {}), err)
+        self.assertIn("not revoked", out)
+        self.assertIn("Settings > Devices", out)
+        self.assertNotIn("SESSIONSECRET", out + err)
+
+    def test_logout_removes_an_entry_with_a_damaged_session_string(self):
+        for session in ("SESSIONSECRET", "1short", ""):
+            vault = FakeVault({**SECRETS, "session": session})
+            out = io.StringIO()
+            with mock.patch.object(tg, "vault", lambda: vault), \
+                    contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
+                code = tg.main(["logout"])  # the real make_client, nothing gets to connect
+            self.assertEqual((code, vault.data), (0, {}), repr(session))
+            self.assertIn("not revoked", out.getvalue())
+
+    def test_foreign_backend_still_refuses_logout(self):
+        backend = mock.Mock()
+        err = io.StringIO()
+        with mock.patch.object(tg.keyring, "get_keyring", lambda: backend), \
+                contextlib.redirect_stderr(err):
+            code = tg.main(["logout"])
+        self.assertEqual((code, backend.method_calls), (4, []))
+        self.assertIn("refusing", err.getvalue())
+
+
+class LogoutRequestTest(unittest.TestCase):
+    def test_request_goes_out_unwrapped(self):
+        # Telethon confirms an ack-only auth.logOut just for a bare LogOutRequest.
+        sent = []
+
+        async def go():
+            client = tg.make_client({"api_id": 1, "api_hash": "x", "session": ""}, "logout")
+
+            def send(req, ordered=False):
+                sent.append(req)
+                future = asyncio.get_running_loop().create_future()
+                future.set_result(True)
+                return future
+
+            client._sender.send = send
+            await client(functions.auth.LogOutRequest())
+
+        asyncio.run(go())
+        self.assertEqual([type(r) for r in sent], [functions.auth.LogOutRequest])
+
+    def test_timeout_keeps_the_entry(self):
+        class Silent(FakeClient):
+            async def __call__(self, request):
+                await asyncio.sleep(1)
+
+        vault = FakeVault(SECRETS)
+        with mock.patch.object(tg, "LOGOUT_TIMEOUT", 0.05, create=True):
+            code, _, err = run_main(["logout"], vault=vault, client=Silent())
+        self.assertEqual((code, bool(vault.data)), (5, True))
+        self.assertIn("kept", err)
+
+
+class ForgottenKeyConnection:
+    """Transport that answers the first packet with HTTP 404: unknown auth key."""
+
+    def __init__(self, *args, **kwargs):
+        self._connected = False
+        self.sent = asyncio.Event()
+
+    async def connect(self, timeout=None, ssl=None):
+        self._connected = True
+
+    async def disconnect(self):
+        self._connected = False
+
+    async def send(self, data):
+        self.sent.set()
+
+    async def recv(self):
+        await self.sent.wait()
+        self.sent.clear()
+        return (-404).to_bytes(4, "little", signed=True)  # decrypting it raises
+
+
+class UnknownKeyTest(unittest.TestCase):
+    """The real client and sender; only the transport is replaced."""
+
+    def run_command(self, command):
+        session = StringSession()
+        session.set_dc(2, "192.0.2.1", 443)
+        session.auth_key = AuthKey(bytes(range(256)))
+        vault = FakeVault({**SECRETS, "session": session.save()})
+
+        def make_client(creds, mode):
+            return tg.ReadOnlyClient(
+                StringSession(creds["session"]), 1, "x", mode=mode,
+                receive_updates=mode != "read", connection=ForgottenKeyConnection)
+
+        out, err = io.StringIO(), io.StringIO()
+        with mock.patch.object(tg, "vault", lambda: vault), \
+                mock.patch.object(tg, "make_client", make_client), \
+                contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = tg.main([command])
+            gc.collect()  # asyncio reports an unread future exception on collection
+        self.assertNotIn("Traceback", err.getvalue(), command)
+        return code, bool(vault.data), out.getvalue(), err.getvalue()
+
+    def test_reading_reports_it_as_possibly_temporary(self):
+        for command in ("status", "read", "dialogs"):
+            code, kept, _, err = self.run_command(command)
+            self.assertEqual((code, kept), (5, True), command)
+            self.assertIn("telegram-read: the server does not recognise the session", err)
+
+    def test_logout_removes_entry_without_claiming_revocation(self):
+        code, kept, out, err = self.run_command("logout")
+        self.assertEqual((code, kept), (0, False), err)
+        self.assertIn("does not recognise", out)
+        self.assertIn("Settings > Devices", out)
+        self.assertNotIn("is revoked", out)
+
+
+class TruncationTest(unittest.TestCase):
+    def read(self, argv, messages):
+        code, out, err = run_main(argv, client=FakeClient(messages=messages))
+        self.assertEqual(code, 0, err)
+        return out, err
+
+    def test_note_when_older_messages_remain(self):
+        out, err = self.read(["read", "--limit", "2", "--json"], [msg(1), msg(2), msg(3)])
+        self.assertEqual([r["id"] for r in json.loads(out)], [3, 2])
+        self.assertEqual(err, "note: --limit 2 reached, older messages are not shown\n")
+
+    def test_no_note_when_messages_end_at_the_limit(self):
+        for count in (1, 2):
+            _, err = self.read(["read", "--limit", "2"], [msg(i) for i in range(1, count + 1)])
+            self.assertEqual(err, "", count)
+
+    def test_since_decides_whether_something_is_left(self):
+        old = msg(1, date=NOW - dt.timedelta(days=40))
+        argv = ["read", "--limit", "2", "--since", "2026-05-01"]
+        self.assertEqual(self.read(argv, [old, msg(2), msg(3)])[1], "")
+        self.assertIn("--limit 2 reached", self.read(argv, [msg(1), msg(2), msg(3)])[1])
+
+    def test_hidden_messages_count_towards_the_limit(self):
+        fwd = types.MessageFwdHeader(date=NOW, from_id=types.PeerUser(tg.SERVICE_CHAT_ID))
+        out, err = self.read(["read", "--limit", "2"],
+                             [msg(1, "old"), msg(2, "code", fwd_from=fwd), msg(3, "new")])
+        self.assertNotIn("old", out)
+        self.assertIn("--limit 2 reached", err)
+
+    def test_search_names_the_truncated_queries(self):
+        messages = [msg(1, "aa"), msg(2, "aa"), msg(3, "bb")]
+        _, err = self.read(["search", "--limit", "1", "--", "aa", "bb"], messages)
+        self.assertEqual(err, "note: --limit 1 reached, older messages are not shown (queries: 'aa')\n")
+
+
+class QrRecreateTest(unittest.TestCase):
+    def test_password_needed_on_recreate(self):
+        class Qr:
+            url = "tg://login?token=x"
+
+            async def wait(self):
+                raise asyncio.TimeoutError()
+
+            async def recreate(self):
+                raise errors.SessionPasswordNeededError(request=None)
+
+        class Client:
+            async def qr_login(self):
+                return Qr()
+
+        password = mock.AsyncMock()
+        with mock.patch.object(tg, "show_qr", lambda url: None), \
+                mock.patch.object(tg, "password_sign_in", password), \
+                contextlib.redirect_stdout(io.StringIO()):
+            asyncio.run(tg.qr_sign_in(Client()))
+        password.assert_awaited_once()
 
 
 class LoginAndStoreTest(unittest.TestCase):

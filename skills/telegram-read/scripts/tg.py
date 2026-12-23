@@ -18,7 +18,7 @@ Subcommands:
   logout                    revoke the session and forget it
 
 Exit codes: 2 arguments or chat not found, 3 interactive terminal required,
-4 not logged in or session revoked, 5 network or API error.
+4 not logged in or session revoked, 5 network or API error, 130 cancelled.
 
 The session key gives full access to the account, so it lives only in Windows
 Credential Manager, and the client refuses every request outside a read list.
@@ -31,6 +31,7 @@ import json
 import logging
 import os
 import re
+import struct
 import sys
 
 import keyring
@@ -47,6 +48,7 @@ SERVICE_CHAT_ID = 777000  # Telegram's own chat: it receives login codes
 QR_ATTEMPTS = 5
 PASSWORD_ATTEMPTS = 3
 EMPTY_PASSWORD_LIMIT = 5  # empty answers do not use up attempts
+LOGOUT_TIMEOUT = 30  # seconds
 RUN_HINT = "uv run --script skills/telegram-read/scripts/tg.py"
 
 READ_REQUESTS = frozenset({
@@ -72,14 +74,20 @@ MODE_REQUESTS = {
     },
     "logout": READ_REQUESTS | {functions.auth.LogOutRequest},
 }
-# Errors that mean the server no longer accepts this session.
-REVOKED_ERRORS = (errors.UnauthorizedError, errors.AuthKeyError, errors.AuthKeyNotFound)
+# Errors that mean the server no longer accepts this session. AuthKeyNotFound is
+# not one of them: Telethon documents that it can be temporary.
+REVOKED_ERRORS = (errors.UnauthorizedError, errors.AuthKeyError)
 
 
 class Failure(Exception):
     def __init__(self, message, code):
         super().__init__(message)
         self.code = code
+
+
+class DamagedEntry(Failure):
+    def __init__(self):
+        super().__init__("the stored entry is damaged; run logout, then login", 4)
 
 
 class ReadOnlyViolation(Exception):
@@ -109,10 +117,17 @@ class ReadOnlyClient(TelegramClient):
 
 
 def make_client(creds, mode):
+    try:
+        session = StringSession(creds.get("session"))
+    except (ValueError, struct.error):
+        raise DamagedEntry() from None
     return ReadOnlyClient(
-        StringSession(creds.get("session")), creds["api_id"], creds["api_hash"],
+        session, creds["api_id"], creds["api_hash"],
         mode=mode,
-        receive_updates=mode == "login",  # QR login is signalled by an update
+        # QR login is signalled by an update. Logout needs them on too: with
+        # them off Telethon wraps the request, and it confirms the ack-only
+        # answer to auth.logOut just for a bare LogOutRequest.
+        receive_updates=mode in ("login", "logout"),
         flood_sleep_threshold=0,
         device_model=SERVICE,  # recognisable in Telegram's list of active sessions
     )
@@ -136,10 +151,13 @@ def load_creds():
         return None
     try:
         data = json.loads(raw)
-        return {"api_id": int(data["api_id"]), "api_hash": str(data["api_hash"]),
-                "session": str(data["session"])}
+        creds = {"api_id": int(data["api_id"]), "api_hash": str(data["api_hash"]),
+                 "session": str(data["session"])}
     except (ValueError, KeyError, TypeError):
-        raise Failure("the stored entry is damaged; run logout, then login", 4) from None
+        raise DamagedEntry() from None
+    if not creds["session"]:
+        raise DamagedEntry()
+    return creds
 
 
 def delete_creds():
@@ -335,16 +353,26 @@ def format_message(row):
 
 
 async def collect(client, peer, limit, since, queries):
-    """Messages of one chat, newest first, without duplicates across queries."""
-    found = {}
+    """Messages of one chat, newest first, without duplicates across queries.
+
+    Also returns the queries (None for a plain read) that left older messages
+    behind the limit.
+    """
+    found, truncated = {}, []
     for query in queries or [None]:
         extra = {"search": query} if query is not None else {}
-        async for message in client.iter_messages(peer, limit=limit, **extra):
+        received = 0  # hidden messages count too: the limit is about fetching
+        # One message over the limit tells whether anything is left.
+        async for message in client.iter_messages(peer, limit=limit + 1, **extra):
             if since and message.date < since:
                 break
+            if received == limit:
+                truncated.append(query)
+                break
+            received += 1
             if not from_service_chat(message):
                 found[message.id] = message
-    return [message_row(found[i]) for i in sorted(found, reverse=True)]
+    return [message_row(found[i]) for i in sorted(found, reverse=True)], truncated
 
 
 # ---------- commands ----------
@@ -378,14 +406,14 @@ def show_qr(url):
 async def qr_sign_in(client):
     qr = await client.qr_login()
     for attempt in range(QR_ATTEMPTS):
-        if attempt:
-            await qr.recreate()
-            print("The code expired, here is a new one.")
-        waiting = asyncio.ensure_future(qr.wait())
-        await asyncio.sleep(0)  # wait() must be listening before the scan
-        print("Telegram on the phone: Settings > Devices > Link Desktop Device, then scan:")
-        show_qr(qr.url)
         try:
+            if attempt:
+                await qr.recreate()
+                print("The code expired, here is a new one.")
+            waiting = asyncio.ensure_future(qr.wait())
+            await asyncio.sleep(0)  # wait() must be listening before the scan
+            print("Telegram on the phone: Settings > Devices > Link Desktop Device, then scan:")
+            show_qr(qr.url)
             await waiting
             return
         except asyncio.TimeoutError:
@@ -478,11 +506,15 @@ def cmd_messages(args):
         peer = await resolve_chat(client, args.chat)
         return await collect(client, peer, args.limit, args.since, queries)
 
-    rows = asyncio.run(with_client(creds, "read", action))
+    rows, truncated = asyncio.run(with_client(creds, "read", action))
     if args.json:
         print(json.dumps(rows, ensure_ascii=False, indent=2))
     else:
         print("\n\n".join(map(format_message, rows)) if rows else "no messages")
+    if truncated:
+        named = ", ".join(f"'{clean(q)}'" for q in truncated if q is not None)
+        print(f"note: --limit {args.limit} reached, older messages are not shown"
+              + (f" (queries: {named})" if named else ""), file=sys.stderr)
 
 
 def cmd_dialogs(args):
@@ -501,21 +533,29 @@ def cmd_dialogs(args):
 
 
 def cmd_logout(args):
-    creds = load_creds()
-    if not creds:
-        print("no stored session")
-        return
-
     async def action(client):
         # Not client.log_out(): it returns False for a flood wait as well as for
         # a dead session, and only the second one may drop the stored key.
-        await client(functions.auth.LogOutRequest())
+        await asyncio.wait_for(client(functions.auth.LogOutRequest()), LOGOUT_TIMEOUT)
 
+    check = f"Telegram: Settings > Devices, end '{SERVICE}' if it is listed"
     try:
+        creds = load_creds()
+        if not creds:
+            print("no stored session")
+            return
         asyncio.run(with_client(creds, "logout", action))
         result = "logged out: the session is revoked and removed"
+    except DamagedEntry:
+        result = ("the stored entry was damaged and is removed; the session is not revoked "
+                  f"on the server. Check {check}")
     except REVOKED_ERRORS:
         result = "the server no longer accepts this session; the stored entry is removed"
+    except errors.AuthKeyNotFound:
+        result = ("the server does not recognise this session, so it could not confirm a logout; "
+                  f"the stored entry is removed. Check {check}")
+    except Failure:
+        raise
     except Exception as e:
         failure = describe_error(e)
         raise Failure(f"{failure}. The stored entry is kept: run logout again later, or end the "
@@ -577,10 +617,12 @@ def main(argv=None):
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(encoding="utf-8", errors="replace")
-    # Telethon logs server data and tracebacks; none of it belongs in the output.
-    log = logging.getLogger("telethon")
-    log.addHandler(logging.NullHandler())
-    log.propagate = False
+    # Telethon logs server data and tracebacks, and asyncio prints a traceback for
+    # the sender's unread "disconnected" future; none of it belongs in the output.
+    for name in ("telethon", "asyncio"):
+        log = logging.getLogger(name)
+        log.addHandler(logging.NullHandler())
+        log.propagate = False
 
     args = build_parser().parse_args(argv)
     try:
@@ -592,6 +634,9 @@ def main(argv=None):
         message, code = f"blocked by the read-only guard: {e}", 5
     except REVOKED_ERRORS:
         message, code = "the session is revoked or expired; run logout, then login", 4
+    except errors.AuthKeyNotFound:
+        message, code = ("the server does not recognise the session right now: retry later; "
+                         "if it keeps happening, run logout, then login"), 5
     except (KeyboardInterrupt, EOFError):
         message, code = "cancelled", 130
     except Exception as e:
