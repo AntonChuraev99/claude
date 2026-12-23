@@ -68,7 +68,7 @@ color: green
    | рейтинг: средний за день и общий | GCS `stats/ratings/` → `--report ratings --daily`; `0.0` за день — учтённых оценок не было |
    | посетители листинга, acquisitions, CVR, источник трафика, UTM, поисковые запросы | GCS `stats/store_performance/` → `--report acquisition --dimension country\|traffic_source` |
    | подписки: новые, отменённые, активные по стране | GCS `financial-stats/subscriptions/` → `--report subscriptions` |
-   | отзывы и даты оценок, в том числе без текста | GCS `reviews/` за всю историю → `--report reviews --months 36 --top 1000`; API → `--report reviews-api`, только последние 7 дней |
+   | отзывы и даты оценок, в том числе без текста | GCS `reviews/` за всю историю → `--report reviews --months 36 --json` (без `--json` даты записей без текста не печатаются); API → `--report reviews-api`, только последние 7 дней |
    | crash/ANR rate, error issues | Reporting API → `play_vitals.py` |
    | выручка, продажи | GCS `earnings/`, `sales/` (zip) → `gcloud storage cp`, нужен доступ к финансам |
    | нет в API: точное число оценок (Оценки и отзывы → Оценки), Policy center, App content, детали listing experiments, Store analysis (пиры), последние 3-7 дней до выгрузки, поисковые запросы мелкого приложения (Play сворачивает их в `Other`) | Play Console UI — возвращаешь главному `STATUS: NEEDS_INPUT` с разделом консоли |

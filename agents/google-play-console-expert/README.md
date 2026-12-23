@@ -157,12 +157,13 @@ python scripts/play_stats.py --package com.example.app --report reviews-api --to
 
 ```bash
 python scripts/play_stats.py --package com.example.app --bucket pubsite_prod_<id> \
-  --report reviews --months 36 --top 1000
+  --report reviews --months 36 --json
 python scripts/play_stats.py --package com.example.app --bucket pubsite_prod_<id> \
   --report ratings --dimension overview --months 36 --daily --top 1000
 ```
 
 - `reviews_<package>_YYYYMM.csv` содержит и оценки без текста: `Star Rating` заполнен, `Review Text` пуст.
+  Без `--json` скрипт считает их в распределении звёзд, но даты печатает только у записей с текстом.
 - Файл создаётся только за месяц, в котором были записи. Дефолтные `--months 2` историю не покажут.
 - `reviews.list` отдаёт отзывы, созданные или изменённые за последние 7 дней
   (developers.google.com/android-publisher/reply-to-reviews). Пустой ответ об истории не говорит.
