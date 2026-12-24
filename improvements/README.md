@@ -74,6 +74,7 @@ target_date: YYYY-MM-DD | none  # когда replay-аудит; none — у пр
 
 | дата | slug | status | target_date | replay_status |
 |---|---|---|---|---|
+| 2026-12-24 | [gradle-parallel-first](2026-12-24-gradle-parallel-first.md) | applied | 2027-01-07 | pending |
 | 2026-12-23 | [apksim-light-checks](2026-12-23-apksim-light-checks.md) | applied | 2027-01-06 | pending |
 | 2026-12-23 | [telegram-read](2026-12-23-telegram-read.md) | applied | none | n/a |
 | 2026-12-23 | [play-ratings-reviews-history](2026-12-23-play-ratings-reviews-history.md) | applied | none | n/a |
